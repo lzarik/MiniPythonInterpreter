@@ -23,22 +23,27 @@ public enum TokenDefinitions
     INT,
     WHILE,
     FOR,
+    INVALID,
 };
 
 public class Token
 {
     public string Lexeme { get; private set; }
     public TokenDefinitions Definition { get; private set; }
+    public int Column { get; private set; }
+    public int LineNumber { get; private set; }
 
-    public Token(string symbol, TokenDefinitions definition)
+    public Token(string symbol, TokenDefinitions definition, int characterPosition, int lineNumber)
     {
         this.Lexeme = symbol;
         this.Definition = definition;
+        this.Column = characterPosition;
+        this.LineNumber = lineNumber; 
     }
 
     public override string ToString()
     {
-        return $"LEXEME: {Lexeme} | DEFINITION: {Definition}";
+        return $"LEXEME: {Lexeme} | DEFINITION: {Definition} | COL: {Column} | LINE # {LineNumber}";
     }
 }
 
@@ -68,23 +73,31 @@ public class Lexer
         { TokenDefinitions.INT, @"^\d+$" },
     };
 
+    private static OrderedDictionary<TokenDefinitions, string> InvalidTokens = new OrderedDictionary<TokenDefinitions, string>()
+    {
+        {TokenDefinitions.INVALID, "Invalid!!"},
+    };
+
     private static Dictionary<TokenCategory, OrderedDictionary<TokenDefinitions, string>> TokensByCategory = new Dictionary<TokenCategory, OrderedDictionary<TokenDefinitions, string>>()
     {
         { TokenCategory.LETTER, LetterTokens },
         { TokenCategory.OPERATOR, OperatorTokens },
         { TokenCategory.WHITESPACE, WhitespaceTokens },
         { TokenCategory.NUMBER, NumberTokens },
+        { TokenCategory.NO_CATEGORY, InvalidTokens}
     };
 
 
     public static List<Token> Tokenize(string input)
     {
         List<Token> tokens = new List<Token>();
+        int lineNumber = 0; 
 
         for(int i = 0; i < input.Length;)
         {
             StringBuilder runningTokenSymbol = new StringBuilder();
             int runningCount = 0; 
+            
 
             TokenCategory startCategory = TokenCategory.NO_CATEGORY; 
             TokenCategory currentCategory = startCategory; 
@@ -121,9 +134,15 @@ public class Lexer
 
             foreach(KeyValuePair<TokenDefinitions, string> keyValuePair in regexToTry)
             {
+                if(keyValuePair.Key == TokenDefinitions.INVALID)
+                {
+                    Token invalidToken = new Token(capturedString, keyValuePair.Key, i, lineNumber);
+                    tokens.Add(invalidToken);
+                    break;
+                }
                 if(!Regex.IsMatch(capturedString, keyValuePair.Value)) continue;
 
-                Token token = new Token(capturedString, keyValuePair.Key);
+                Token token = new Token(capturedString, keyValuePair.Key, i, lineNumber);
                 tokens.Add(token);
             }
     
