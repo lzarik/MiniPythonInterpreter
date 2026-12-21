@@ -1,4 +1,6 @@
-﻿namespace Lexer;
+﻿using System.Text.RegularExpressions;
+
+namespace Lexer;
 
 
 public enum TokenCategory
@@ -72,4 +74,61 @@ public class Lexer
         { TokenCategory.WHITESPACE, WhitespaceTokens },
         { TokenCategory.NUMBER, NumberTokens },
     };
+
+
+    public static List<Token> Tokenize(string input)
+    {
+        List<Token> tokens = new List<Token>();
+
+        for(int i = 0; i < input.Length;)
+        {
+            StringBuilder runningTokenSymbol = new StringBuilder();
+            int runningCount = 0; 
+
+            TokenCategory startCategory = TokenCategory.NO_CATEGORY; 
+            TokenCategory currentCategory = startCategory; 
+
+            bool isStart = true; 
+
+            while(startCategory == currentCategory && i + runningCount < input.Length)
+            {
+                char currCharacter = input[i + runningCount];
+
+                if(char.IsDigit(currCharacter)) currentCategory = TokenCategory.NUMBER;
+                
+                else if(char.IsWhiteSpace(currCharacter)) currentCategory = TokenCategory.WHITESPACE; 
+                
+                else if(char.IsLetter(currCharacter)) currentCategory = TokenCategory.LETTER;
+                
+                else if(char.IsSymbol(currCharacter) | char.IsPunctuation(currCharacter)) currentCategory = TokenCategory.OPERATOR;
+
+                if(isStart)
+                {
+                    startCategory = currentCategory; 
+                    isStart = false;
+                }
+
+                if(startCategory != currentCategory) break; 
+
+                runningTokenSymbol.Append(currCharacter); 
+                runningCount++;
+            }
+
+            string capturedString = runningTokenSymbol.ToString();
+
+            OrderedDictionary<TokenDefinitions, string> regexToTry = TokensByCategory[startCategory]; 
+
+            foreach(KeyValuePair<TokenDefinitions, string> keyValuePair in regexToTry)
+            {
+                if(!Regex.IsMatch(capturedString, keyValuePair.Value)) continue;
+
+                Token token = new Token(capturedString, keyValuePair.Key);
+                tokens.Add(token);
+            }
+    
+            i += runningCount; 
+        }
+
+        return tokens; 
+    }
 }
