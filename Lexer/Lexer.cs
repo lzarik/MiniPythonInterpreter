@@ -4,41 +4,64 @@ using System.Text.RegularExpressions;
 namespace Lexer;
 
 
-public enum TokenCategory
+public enum States
 {
-    NO_CATEGORY,
+    START,
     NUMBER,
     LETTER,
-    OPERATOR,
+    STAR,
+    STARSTAR,
+    SLASH,
+    PLUS,
+    DASH,
+    UNDERSCORE,
     WHITESPACE,
+    UNRECOGNIZED,
+    DEAD,
+
 }
-public enum TokenDefinitions
+
+public enum CharacterClass
 {
-   
+    DIGIT,
+    PLUS,
+    NEGATIVE,
+    MULTIPLY,
+    DIVIDE,
+    LETTER,
+    WHITESPACE,
+    EXPONENT,
+    INVALID,
+}
+
+public enum TokenType
+{
+    NUMBER,
+    VARIABLE,
     ADD,
     SUBTRACT,
     MULTIPLY,
     DIVIDE,
     WHITESPACE,
-    INT,
-    WHILE,
-    FOR,
+    EXPONENT,
     INVALID,
-};
+}
 
 public class Token
 {
     public string Lexeme { get; private set; }
-    public TokenDefinitions Definition { get; private set; }
+    public TokenType Definition { get; private set; }
     public int Column { get; private set; }
     public int LineNumber { get; private set; }
+    public string ErrorMessage {get; private set; }
 
-    public Token(string symbol, TokenDefinitions definition, int characterPosition, int lineNumber)
+    public Token(string symbol, TokenType definition, int characterPosition, int lineNumber, string errorMessage = "")
     {
         this.Lexeme = symbol;
         this.Definition = definition;
         this.Column = characterPosition;
         this.LineNumber = lineNumber; 
+        this.ErrorMessage = errorMessage; 
     }
 
     public override string ToString()
@@ -49,44 +72,146 @@ public class Token
 
 public class Lexer
 {
-      private static OrderedDictionary<TokenDefinitions, string> LetterTokens = new OrderedDictionary<TokenDefinitions, string>()
+    private static Dictionary<(States, CharacterClass), States> Transitions = new Dictionary<(States, CharacterClass), States>()
     {
-        { TokenDefinitions.WHILE, @"^while$" },
-        { TokenDefinitions.FOR, @"^for$" },
+        [(States.START, CharacterClass.DIGIT)] = States.NUMBER,
+        [(States.START, CharacterClass.LETTER)] = States.LETTER,
+        [(States.START, CharacterClass.WHITESPACE)] = States.WHITESPACE,
+        [(States.START, CharacterClass.PLUS)] = States.PLUS,
+        [(States.START, CharacterClass.NEGATIVE)] = States.DASH,
+        [(States.START, CharacterClass.MULTIPLY)] = States.STAR,
+        [(States.START, CharacterClass.DIVIDE)] = States.SLASH,
+        [(States.START, CharacterClass.INVALID)] = States.UNRECOGNIZED,
+
+        [(States.NUMBER, CharacterClass.DIGIT)] = States.NUMBER,
+        [(States.NUMBER, CharacterClass.LETTER)] = States.UNRECOGNIZED,
+        [(States.NUMBER, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.PLUS)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.LETTER, CharacterClass.DIGIT)] = States.LETTER,
+        [(States.LETTER, CharacterClass.LETTER)] = States.LETTER,
+        [(States.LETTER, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.LETTER, CharacterClass.PLUS)] = States.DEAD,
+        [(States.LETTER, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.LETTER, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.LETTER, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.LETTER, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.UNDERSCORE, CharacterClass.DIGIT)] = States.LETTER,
+        [(States.UNDERSCORE, CharacterClass.LETTER)] = States.LETTER,
+        [(States.UNDERSCORE, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.PLUS)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.WHITESPACE, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.LETTER)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.WHITESPACE)] = States.WHITESPACE,
+        [(States.WHITESPACE, CharacterClass.PLUS)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.PLUS, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.PLUS, CharacterClass.LETTER)] = States.DEAD,
+        [(States.PLUS, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.PLUS, CharacterClass.PLUS)] = States.DEAD,
+        [(States.PLUS, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.PLUS, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.PLUS, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.PLUS, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.DASH, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.DASH, CharacterClass.LETTER)] = States.DEAD,
+        [(States.DASH, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.DASH, CharacterClass.PLUS)] = States.DEAD,
+        [(States.DASH, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.DASH, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.DASH, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.DASH, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.SLASH, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.SLASH, CharacterClass.LETTER)] = States.DEAD,
+        [(States.SLASH, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.SLASH, CharacterClass.PLUS)] = States.DEAD,
+        [(States.SLASH, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.SLASH, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.SLASH, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.SLASH, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.STAR, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.STAR, CharacterClass.LETTER)] = States.DEAD,
+        [(States.STAR, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.STAR, CharacterClass.PLUS)] = States.DEAD,
+        [(States.STAR, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.STAR, CharacterClass.MULTIPLY)] = States.STARSTAR,
+        [(States.STAR, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.STAR, CharacterClass.INVALID)] = States.DEAD,
+
+        [(States.STARSTAR, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.LETTER)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.PLUS)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.INVALID)] = States.DEAD,
     };
 
-    private static OrderedDictionary<TokenDefinitions, string> OperatorTokens = new OrderedDictionary<TokenDefinitions, string>()
+    private static Dictionary<States, TokenType> AcceptingStates = new Dictionary<States, TokenType>()
     {
-        { TokenDefinitions.ADD, @"^\+$" },
-        { TokenDefinitions.SUBTRACT, @"^-$" },
-        { TokenDefinitions.MULTIPLY, @"^\*$" },
-        { TokenDefinitions.DIVIDE, @"^/$" },
+        [States.NUMBER] = TokenType.NUMBER,
+        [States.LETTER] = TokenType.VARIABLE,
+        [States.PLUS] = TokenType.ADD,
+        [States.DASH] = TokenType.SUBTRACT,
+        [States.STAR] = TokenType.MULTIPLY,
+        [States.SLASH] = TokenType.DIVIDE,
+        [States.STARSTAR] = TokenType.EXPONENT,
+        [States.WHITESPACE] = TokenType.WHITESPACE,
     };
 
-    private static OrderedDictionary<TokenDefinitions, string> WhitespaceTokens = new OrderedDictionary<TokenDefinitions, string>()
+    private static CharacterClass GetCharacterClass(char character)
     {
-        { TokenDefinitions.WHITESPACE, @"^[ \t]+$" },
-    };
+        if(char.IsAsciiDigit(character)) return CharacterClass.DIGIT;
 
-    private static OrderedDictionary<TokenDefinitions, string> NumberTokens = new OrderedDictionary<TokenDefinitions, string>()
-    {
-        { TokenDefinitions.INT, @"^\d+$" },
-    };
+        else if(char.IsAsciiLetter(character) || character == '_') return CharacterClass.LETTER;
 
-    private static OrderedDictionary<TokenDefinitions, string> InvalidTokens = new OrderedDictionary<TokenDefinitions, string>()
-    {
-        {TokenDefinitions.INVALID, "Invalid!!"},
-    };
+        switch(character)
+        {
+            case '+':
+            {
+                return CharacterClass.PLUS;
+            }
+            case '-':
+            {
+                return CharacterClass.NEGATIVE;
+            }
+            case '*':
+            {
+                return CharacterClass.MULTIPLY;
+            }
+            case '/':
+            {
+                return CharacterClass.DIVIDE;
+            }
+            case ' ':
+            case '\t':
+            case '\r':
+            case '\n':
+            {
+                return CharacterClass.WHITESPACE;
+            }
+        }
 
-    private static Dictionary<TokenCategory, OrderedDictionary<TokenDefinitions, string>> TokensByCategory = new Dictionary<TokenCategory, OrderedDictionary<TokenDefinitions, string>>()
-    {
-        { TokenCategory.LETTER, LetterTokens },
-        { TokenCategory.OPERATOR, OperatorTokens },
-        { TokenCategory.WHITESPACE, WhitespaceTokens },
-        { TokenCategory.NUMBER, NumberTokens },
-        { TokenCategory.NO_CATEGORY, InvalidTokens}
-    };
-
+        return CharacterClass.INVALID;
+    }
 
     public static List<Token> Tokenize(string input)
     {
@@ -96,56 +221,35 @@ public class Lexer
         for(int i = 0; i < input.Length;)
         {
             StringBuilder runningTokenSymbol = new StringBuilder();
-            int runningCount = 0; 
             
+            States currentState = States.START;
+            States nextState = currentState; 
+            CharacterClass charClass = CharacterClass.INVALID;
 
-            TokenCategory startCategory = TokenCategory.NO_CATEGORY; 
-            TokenCategory currentCategory = startCategory; 
+            int runningCount = 0; 
 
-            bool isStart = true; 
-
-            while(startCategory == currentCategory && i + runningCount < input.Length)
+            while(nextState != States.DEAD && nextState != States.UNRECOGNIZED && i + runningCount < input.Length)
             {
-                char currCharacter = input[i + runningCount];
+                charClass = GetCharacterClass(input[i + runningCount]);
+                nextState = Transitions[(currentState, charClass)];
 
-                if(char.IsDigit(currCharacter)) currentCategory = TokenCategory.NUMBER;
-                
-                else if(char.IsWhiteSpace(currCharacter)) currentCategory = TokenCategory.WHITESPACE; 
-                
-                else if(char.IsLetter(currCharacter)) currentCategory = TokenCategory.LETTER;
-                
-                else if(char.IsSymbol(currCharacter) | char.IsPunctuation(currCharacter)) currentCategory = TokenCategory.OPERATOR;
-
-                if(isStart)
+                if(currentState == States.START)
                 {
-                    startCategory = currentCategory; 
-                    isStart = false;
+                    
                 }
-
-                if(startCategory != currentCategory) break; 
-
-                runningTokenSymbol.Append(currCharacter); 
+                
+                if(nextState == States.UNRECOGNIZED || nextState == States.DEAD) break; 
+                
+                currentState = nextState; 
+                runningTokenSymbol.Append(input[i + runningCount]);
                 runningCount++;
             }
 
             string capturedString = runningTokenSymbol.ToString();
 
-            OrderedDictionary<TokenDefinitions, string> regexToTry = TokensByCategory[startCategory]; 
-
-            foreach(KeyValuePair<TokenDefinitions, string> keyValuePair in regexToTry)
-            {
-                if(keyValuePair.Key == TokenDefinitions.INVALID)
-                {
-                    Token invalidToken = new Token(capturedString, keyValuePair.Key, i, lineNumber);
-                    tokens.Add(invalidToken);
-                    break;
-                }
-                if(!Regex.IsMatch(capturedString, keyValuePair.Value)) continue;
-
-                Token token = new Token(capturedString, keyValuePair.Key, i, lineNumber);
-                tokens.Add(token);
-            }
-    
+            Token token = new Token(capturedString, nextState == States.UNRECOGNIZED ? TokenType.INVALID : AcceptingStates[currentState], i, lineNumber); 
+            
+            tokens.Add(token);
             i += runningCount; 
         }
 
