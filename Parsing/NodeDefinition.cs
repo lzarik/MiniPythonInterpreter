@@ -3,91 +3,170 @@ using Grammar;
 
 public abstract class Node
 {
+    public Node() {}
+}
+public abstract class Terminal : Node
+{
+    public string Symbol { get; private set; }
+    public Terminal(string symbol)
+    {
+        this.Symbol = symbol;  
+    }
+}
+
+public abstract class Production : Node
+{
     public Token Token { get; private set; }
-    public List<Node> Children;
-    public Node(Token token)
+    public List<Terminal> Children;
+    public Production(Token token)
     {
-        this.Token = token;
-        Children = new List<Node>();
+        Token = token;
+        Children = new List<Terminal>();
     }
-
-    public abstract Node Parse();
 }
 
-public class Integer : Node
+public class Integer : Terminal
 {
-    public Integer(Token token) : base(token)
-    {
-    }
+    public Integer(string symbol) : base(symbol) {} 
 
-    public override Node Parse()
+    public static Terminal Parse(Token token)
     {
-        if(Token.Definition != TokenType.NUMBER) return null; 
+        if(token.Definition != TokenType.NUMBER) return null; 
 
-        return this;
+        return new Integer(token.Lexeme);
     }
 }
 
-public class Variable : Node
+public class Variable : Terminal
 {
-    public Variable(Token token) : base(token)
+    public Variable(string symbol) : base(symbol)
     {
     }
 
-    public override Node Parse()
+    public static Terminal Parse(Token token)
     {
-        if(Token.Definition != TokenType.VARIABLE) return null; 
+        if(token.Definition != TokenType.VARIABLE) return null; 
 
-        return this;
+        return new Variable(token.Lexeme);
     }
 }
 
-public class Term : Node
+public class Plus : Production
+{
+    public Plus(Token token) : base(token)
+    {
+    }
+
+    public static Production Parse(Token token)
+    {
+        if(token.Definition != TokenType.ADD) return null;
+
+        return new Plus(token);
+    }
+}
+
+public class Minus : Production
+{
+    public Minus(Token token) : base(token)
+    {
+    }
+
+    public static Production Parse(Token token)
+    {
+        if(token.Definition != TokenType.SUBTRACT) return null;
+
+        return new Minus(token);
+    }
+}
+
+public class Term : Production
 {
     public Term(Token token) : base(token)
     {
     }
 
-    public override Node Parse()
+    public static Terminal Parse(Token token)
     {
-        Variable tryVariable = new Variable(Token);
-        Node result = tryVariable.Parse();
-        
-        if(result != null) return result;
+        List<Func<Token, Terminal>> funcs = new List<Func<Token, Terminal>>()
+        {
+          Variable.Parse,
+          Integer.Parse,
+        };
 
-        Integer integer = new Integer(Token);
+        foreach(Func<Token, Terminal> function in funcs)
+        {
+            Terminal result = function.Invoke(token);
 
-        return integer.Parse();; 
+            if(result == null) continue;
+
+            return result;
+        }
+
+        return null; 
     }
 }
 
-public class Expression : Node
+public class Operator : Production
+{
+    public Operator(Token token) : base(token)
+    {
+    }
+
+    public static Production Parse(Token token)
+    {
+        List<Func<Token, Production>> funcs = new List<Func<Token, Production>>()
+        {
+          Plus.Parse,
+          Minus.Parse,
+        };
+
+        foreach(Func<Token, Production> function in funcs)
+        {
+            Production result = function.Invoke(token);
+
+            if(result == null) continue;
+
+            return result;
+        }
+
+        return null; 
+    }
+}
+
+public class Expression : Production
 {
     public Expression(Token token) : base(token)
     {
     }
 
-    public override Node Parse()
+    public static Production Parse(List<Token> tokens)
     {
-        Term firstNode = new Term(Token); 
-        Node firstChild = firstNode.Parse(); 
+        Expression expression = new Expression(tokens[0]);
 
-        this.Children.Add(firstChild);
-
-        return this;
+        return expression;
     }
 }
 
-public class Statement : Node
+public class Statement : Production
 {
     public Statement(Token token) : base(token)
     {
     }
 
-    public override Node Parse()
+    public static Production Parse(List<Token> tokens)
     {
-        Expression expression = new Expression(Token); 
+        return Expression.Parse(tokens);
+    }
+}
 
-        return expression.Parse();
+public class Program : Production
+{
+    public Program(Token token) : base(token)
+    {
+    }
+
+    public static Production Parse(List<Token> tokens)
+    {
+        return Statement.Parse(tokens);
     }
 }

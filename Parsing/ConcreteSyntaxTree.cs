@@ -6,7 +6,7 @@ namespace Parsing;
 
 public class ReturnValue
 {
-    public Node? Node; 
+    public Terminal? Node; 
 };
 
 public class ConcreteSyntaxTree
@@ -16,7 +16,7 @@ public class ConcreteSyntaxTree
         
     }
 
-    public static Node BuildCST(List<Token> tokens)
+    public static Production BuildCST(List<Token> tokens)
     {
         foreach(Token token in tokens)
         {
@@ -26,8 +26,7 @@ public class ConcreteSyntaxTree
             }
             else
             {
-                Statement statement = new Statement(token); 
-                return statement.Parse();
+                return Statement.Parse(tokens);
             }
         }
         return null; 
