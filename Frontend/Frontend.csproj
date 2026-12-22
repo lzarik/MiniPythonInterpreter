@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Lexer\Lexer.csproj" />
+    <ProjectReference Include="..\Grammar\Grammar.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

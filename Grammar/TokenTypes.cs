@@ -8,6 +8,7 @@ public enum TokenType
     DIVIDE,
     WHITESPACE,
     EXPONENT,
+    ASSIGN,
     NEWLINE,
     INDENT,
     DEDENT,

@@ -14,6 +14,7 @@ public enum States
     STARSTAR,
     SLASH,
     PLUS,
+    EQUALS,
     DASH,
     UNDERSCORE,
     WHITESPACE,
@@ -36,6 +37,7 @@ public class Lexer
         [(States.START, CharacterClass.NEGATIVE)] = States.DASH,
         [(States.START, CharacterClass.MULTIPLY)] = States.STAR,
         [(States.START, CharacterClass.DIVIDE)] = States.SLASH,
+        [(States.START, CharacterClass.EQUALS)] = States.EQUALS,
         [(States.START, CharacterClass.INVALID)] = States.UNRECOGNIZED,
         [(States.START, CharacterClass.NEWLINE)] = States.NEWLINE,
 
@@ -46,6 +48,7 @@ public class Lexer
         [(States.NUMBER, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.NUMBER, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.NUMBER, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.EQUALS)] = States.DEAD,
         [(States.NUMBER, CharacterClass.INVALID)] = States.DEAD,
         [(States.NUMBER, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -56,6 +59,7 @@ public class Lexer
         [(States.LETTER, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.LETTER, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.LETTER, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.LETTER, CharacterClass.EQUALS)] = States.DEAD,
         [(States.LETTER, CharacterClass.INVALID)] = States.DEAD,
         [(States.LETTER, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -66,6 +70,7 @@ public class Lexer
         [(States.UNDERSCORE, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.EQUALS)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.INVALID)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -76,6 +81,7 @@ public class Lexer
         [(States.WHITESPACE, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.EQUALS)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.INVALID)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -86,6 +92,7 @@ public class Lexer
         [(States.PLUS, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.PLUS, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.PLUS, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.PLUS, CharacterClass.EQUALS)] = States.DEAD,
         [(States.PLUS, CharacterClass.INVALID)] = States.DEAD,
         [(States.PLUS, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -96,6 +103,7 @@ public class Lexer
         [(States.DASH, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.DASH, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.DASH, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.DASH, CharacterClass.EQUALS)] = States.DEAD,
         [(States.DASH, CharacterClass.INVALID)] = States.DEAD,
         [(States.DASH, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -106,6 +114,7 @@ public class Lexer
         [(States.SLASH, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.SLASH, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.SLASH, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.SLASH, CharacterClass.EQUALS)] = States.DEAD,
         [(States.SLASH, CharacterClass.INVALID)] = States.DEAD,
         [(States.SLASH, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -116,6 +125,7 @@ public class Lexer
         [(States.STAR, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.STAR, CharacterClass.MULTIPLY)] = States.STARSTAR,
         [(States.STAR, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.STAR, CharacterClass.EQUALS)] = States.DEAD,
         [(States.STAR, CharacterClass.INVALID)] = States.DEAD,
         [(States.STAR, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -126,8 +136,20 @@ public class Lexer
         [(States.STARSTAR, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.EQUALS)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.INVALID)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.NEWLINE)] = States.DEAD,
+
+        [(States.EQUALS, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.LETTER)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.PLUS)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.EQUALS)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.INVALID)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.NEWLINE)] = States.DEAD,
 
         // Consecutive newline characters ("\r\n", blank lines) collapse into one NEWLINE token.
         [(States.NEWLINE, CharacterClass.DIGIT)] = States.DEAD,
@@ -137,6 +159,7 @@ public class Lexer
         [(States.NEWLINE, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.NEWLINE, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.NEWLINE, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.EQUALS)] = States.DEAD,
         [(States.NEWLINE, CharacterClass.INVALID)] = States.DEAD,
         [(States.NEWLINE, CharacterClass.NEWLINE)] = States.NEWLINE,
 
@@ -149,6 +172,7 @@ public class Lexer
         [(States.LINE_START, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.LINE_START, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.LINE_START, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.EQUALS)] = States.DEAD,
         [(States.LINE_START, CharacterClass.INVALID)] = States.DEAD,
         [(States.LINE_START, CharacterClass.NEWLINE)] = States.DEAD,
 
@@ -159,6 +183,7 @@ public class Lexer
         [(States.INDENTATION, CharacterClass.NEGATIVE)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.EQUALS)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.INVALID)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.NEWLINE)] = States.DEAD,
     };
@@ -172,6 +197,7 @@ public class Lexer
         [States.STAR] = TokenType.MULTIPLY,
         [States.SLASH] = TokenType.DIVIDE,
         [States.STARSTAR] = TokenType.EXPONENT,
+        [States.EQUALS] = TokenType.ASSIGN,
         [States.WHITESPACE] = TokenType.WHITESPACE,
         [States.NEWLINE] = TokenType.NEWLINE,
     };
@@ -199,6 +225,10 @@ public class Lexer
             case '/':
             {
                 return CharacterClass.DIVIDE;
+            }
+            case '=':
+            {
+                return CharacterClass.EQUALS;
             }
             case ' ':
             case '\t':

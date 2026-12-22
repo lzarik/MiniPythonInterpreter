@@ -5,6 +5,7 @@ public enum CharacterClass
     NEGATIVE,
     MULTIPLY,
     DIVIDE,
+    EQUALS,
     LETTER,
     WHITESPACE,
     EXPONENT,
