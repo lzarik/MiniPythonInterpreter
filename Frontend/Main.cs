@@ -1,6 +1,7 @@
 ﻿using Lexer;
 using static Lexer.Lexer;
 using Grammar;
+using static Parse;
 
 public class Program
 {
@@ -15,5 +16,7 @@ public class Program
         {
             Console.WriteLine(token);
         }
+
+        ParseTokens(tokens);
     }
 }

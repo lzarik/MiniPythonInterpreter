@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Lexer\Lexer.csproj" />
     <ProjectReference Include="..\Grammar\Grammar.csproj" />
+    <ProjectReference Include="..\Parsing\Parsing.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

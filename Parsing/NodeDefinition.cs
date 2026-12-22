@@ -1,41 +1,93 @@
-public enum NodeTypes
+using System.Reflection.Metadata.Ecma335;
+using Grammar;
+
+public abstract class Node
 {
-    Expression,
-    Terminal,
-    Unknown,
+    public Token Token { get; private set; }
+    public List<Node> Children;
+    public Node(Token token)
+    {
+        this.Token = token;
+        Children = new List<Node>();
+    }
+
+    public abstract Node Parse();
 }
 
-public class Node
+public class Integer : Node
 {
-    public NodeTypes Type { get; set; }
-    public string Symbol = string.Empty;
-    public TokenType TokenType;
-    public Node? LeftChild;
-    public Node? RightChild;
-    public Node(NodeTypes type)
+    public Integer(Token token) : base(token)
     {
-        this.Type = type;
     }
-    public Node(NodeTypes type, TokenType tokenType, string symbol)
+
+    public override Node Parse()
     {
-        this.Type = type;
-        this.TokenType = tokenType;
-        this.Symbol = symbol;
+        if(Token.Definition != TokenType.NUMBER) return null; 
+
+        return this;
     }
 }
 
-public class Production : Node
+public class Variable : Node
 {
-    public Production() : base(NodeTypes.Unknown)
+    public Variable(Token token) : base(token)
     {
     }
-    public Production(NodeTypes type, TokenType tokenType, string symbol) : base(type, tokenType, symbol)
+
+    public override Node Parse()
     {
+        if(Token.Definition != TokenType.VARIABLE) return null; 
+
+        return this;
     }
 }
-public class Terminal : Node
+
+public class Term : Node
 {
-    public Terminal(TokenType tokenType, string symbol) : base(NodeTypes.Terminal, tokenType, symbol)
+    public Term(Token token) : base(token)
     {
+    }
+
+    public override Node Parse()
+    {
+        Variable tryVariable = new Variable(Token);
+        Node result = tryVariable.Parse();
+        
+        if(result != null) return result;
+
+        Integer integer = new Integer(Token);
+
+        return integer.Parse();; 
+    }
+}
+
+public class Expression : Node
+{
+    public Expression(Token token) : base(token)
+    {
+    }
+
+    public override Node Parse()
+    {
+        Term firstNode = new Term(Token); 
+        Node firstChild = firstNode.Parse(); 
+
+        this.Children.Add(firstChild);
+
+        return this;
+    }
+}
+
+public class Statement : Node
+{
+    public Statement(Token token) : base(token)
+    {
+    }
+
+    public override Node Parse()
+    {
+        Expression expression = new Expression(Token); 
+
+        return expression.Parse();
     }
 }
