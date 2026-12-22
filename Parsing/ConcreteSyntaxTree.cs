@@ -18,6 +18,9 @@ public class ConcreteSyntaxTree
 
     public static Production BuildCST(List<Token> tokens)
     {
+        int start = 0; 
+        Program program = new Program();
+
         foreach(Token token in tokens)
         {
             if(false) // need to check if there is a function definition, none yet defined in my grammar
@@ -26,7 +29,8 @@ public class ConcreteSyntaxTree
             }
             else
             {
-                return Statement.Parse(tokens);
+                program.Children.Add(Statement.Parse(tokens, start, out int end));
+                start = end;
             }
         }
         return null; 

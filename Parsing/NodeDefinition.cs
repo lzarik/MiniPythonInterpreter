@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Metadata.Ecma335;
+using System.Security.Principal;
 using Grammar;
 
 public abstract class Node
@@ -17,11 +19,11 @@ public abstract class Terminal : Node
 public abstract class Production : Node
 {
     public Token Token { get; private set; }
-    public List<Terminal> Children;
+    public List<Node> Children;
     public Production(Token token)
     {
         Token = token;
-        Children = new List<Terminal>();
+        Children = new List<Node>();
     }
 }
 
@@ -139,9 +141,39 @@ public class Expression : Production
     {
     }
 
-    public static Production Parse(List<Token> tokens)
+    public static Production Parse(List<Token> tokens, int current, out int end)
     {
-        Expression expression = new Expression(tokens[0]);
+        Expression expression = new Expression(tokens[current]);
+
+        Terminal firstTerm = Term.Parse(tokens[current]);
+        expression.Children.Add(firstTerm);
+        current++;
+        end = current;
+
+        if(current >= tokens.Count) return expression;
+
+        while(tokens[current].Definition == TokenType.WHITESPACE)
+        {
+            current++; 
+        }
+
+        if(tokens[current].Definition == TokenType.ADD || tokens[current].Definition == TokenType.SUBTRACT)
+        {
+            Production op = Operator.Parse(tokens[current]);
+            current++; 
+           
+
+            while(tokens[current].Definition == TokenType.WHITESPACE)
+            {
+                current++; 
+            }
+            end = current;
+            
+            Production secondTerm = Expression.Parse(tokens, current, out end);
+
+            expression.Children.Add(op);
+            expression.Children.Add(secondTerm);
+        }
 
         return expression;
     }
@@ -153,20 +185,22 @@ public class Statement : Production
     {
     }
 
-    public static Production Parse(List<Token> tokens)
+    public static Production Parse(List<Token> tokens, int start, out int end)
     {
-        return Expression.Parse(tokens);
+        return Expression.Parse(tokens, start, out end);
     }
 }
 
-public class Program : Production
+public class Program
 {
-    public Program(Token token) : base(token)
+    public List<Production> Children;
+    public Program()
     {
+        Children = new List<Production>();
     }
 
-    public static Production Parse(List<Token> tokens)
+    public static Production Parse(List<Token> tokens, int start, out int end)
     {
-        return Statement.Parse(tokens);
+        return Statement.Parse(tokens, start, out end);
     }
 }
