@@ -16,6 +16,9 @@ public enum States
     DASH,
     UNDERSCORE,
     WHITESPACE,
+    NEWLINE,
+    LINE_START,   
+    INDENTATION,  
     UNRECOGNIZED,
     DEAD,
 
@@ -31,6 +34,7 @@ public enum CharacterClass
     LETTER,
     WHITESPACE,
     EXPONENT,
+    NEWLINE,
     INVALID,
 }
 
@@ -44,6 +48,9 @@ public enum TokenType
     DIVIDE,
     WHITESPACE,
     EXPONENT,
+    NEWLINE,
+    INDENT,
+    DEDENT,
     INVALID,
 }
 
@@ -82,6 +89,7 @@ public class Lexer
         [(States.START, CharacterClass.MULTIPLY)] = States.STAR,
         [(States.START, CharacterClass.DIVIDE)] = States.SLASH,
         [(States.START, CharacterClass.INVALID)] = States.UNRECOGNIZED,
+        [(States.START, CharacterClass.NEWLINE)] = States.NEWLINE,
 
         [(States.NUMBER, CharacterClass.DIGIT)] = States.NUMBER,
         [(States.NUMBER, CharacterClass.LETTER)] = States.UNRECOGNIZED,
@@ -91,6 +99,7 @@ public class Lexer
         [(States.NUMBER, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.NUMBER, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.NUMBER, CharacterClass.INVALID)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.LETTER, CharacterClass.DIGIT)] = States.LETTER,
         [(States.LETTER, CharacterClass.LETTER)] = States.LETTER,
@@ -100,6 +109,7 @@ public class Lexer
         [(States.LETTER, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.LETTER, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.LETTER, CharacterClass.INVALID)] = States.DEAD,
+        [(States.LETTER, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.UNDERSCORE, CharacterClass.DIGIT)] = States.LETTER,
         [(States.UNDERSCORE, CharacterClass.LETTER)] = States.LETTER,
@@ -109,6 +119,7 @@ public class Lexer
         [(States.UNDERSCORE, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.INVALID)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.WHITESPACE, CharacterClass.DIGIT)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.LETTER)] = States.DEAD,
@@ -118,6 +129,7 @@ public class Lexer
         [(States.WHITESPACE, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.INVALID)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.PLUS, CharacterClass.DIGIT)] = States.DEAD,
         [(States.PLUS, CharacterClass.LETTER)] = States.DEAD,
@@ -127,6 +139,7 @@ public class Lexer
         [(States.PLUS, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.PLUS, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.PLUS, CharacterClass.INVALID)] = States.DEAD,
+        [(States.PLUS, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.DASH, CharacterClass.DIGIT)] = States.DEAD,
         [(States.DASH, CharacterClass.LETTER)] = States.DEAD,
@@ -136,6 +149,7 @@ public class Lexer
         [(States.DASH, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.DASH, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.DASH, CharacterClass.INVALID)] = States.DEAD,
+        [(States.DASH, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.SLASH, CharacterClass.DIGIT)] = States.DEAD,
         [(States.SLASH, CharacterClass.LETTER)] = States.DEAD,
@@ -145,6 +159,7 @@ public class Lexer
         [(States.SLASH, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.SLASH, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.SLASH, CharacterClass.INVALID)] = States.DEAD,
+        [(States.SLASH, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.STAR, CharacterClass.DIGIT)] = States.DEAD,
         [(States.STAR, CharacterClass.LETTER)] = States.DEAD,
@@ -154,6 +169,7 @@ public class Lexer
         [(States.STAR, CharacterClass.MULTIPLY)] = States.STARSTAR,
         [(States.STAR, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.STAR, CharacterClass.INVALID)] = States.DEAD,
+        [(States.STAR, CharacterClass.NEWLINE)] = States.DEAD,
 
         [(States.STARSTAR, CharacterClass.DIGIT)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.LETTER)] = States.DEAD,
@@ -163,6 +179,40 @@ public class Lexer
         [(States.STARSTAR, CharacterClass.MULTIPLY)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.DIVIDE)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.INVALID)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.NEWLINE)] = States.DEAD,
+
+        // Consecutive newline characters ("\r\n", blank lines) collapse into one NEWLINE token.
+        [(States.NEWLINE, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.LETTER)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.PLUS)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.INVALID)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.NEWLINE)] = States.NEWLINE,
+
+        // At the start of a line only whitespace is consumed. Anything else goes DEAD right away,
+        // which means "indentation width 0", and the next pass lexes it from START as usual.
+        [(States.LINE_START, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.LETTER)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.WHITESPACE)] = States.INDENTATION,
+        [(States.LINE_START, CharacterClass.PLUS)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.INVALID)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.NEWLINE)] = States.DEAD,
+
+        [(States.INDENTATION, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.LETTER)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.WHITESPACE)] = States.INDENTATION,
+        [(States.INDENTATION, CharacterClass.PLUS)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.INVALID)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.NEWLINE)] = States.DEAD,
     };
 
     private static Dictionary<States, TokenType> AcceptingStates = new Dictionary<States, TokenType>()
@@ -175,6 +225,7 @@ public class Lexer
         [States.SLASH] = TokenType.DIVIDE,
         [States.STARSTAR] = TokenType.EXPONENT,
         [States.WHITESPACE] = TokenType.WHITESPACE,
+        [States.NEWLINE] = TokenType.NEWLINE,
     };
 
     private static CharacterClass GetCharacterClass(char character)
@@ -203,26 +254,54 @@ public class Lexer
             }
             case ' ':
             case '\t':
+            {
+                return CharacterClass.WHITESPACE;
+            }
             case '\r':
             case '\n':
             {
-                return CharacterClass.WHITESPACE;
+                return CharacterClass.NEWLINE;
             }
         }
 
         return CharacterClass.INVALID;
     }
+    private static void HandleIndentation(int width, Stack<int> indentStack, List<Token> tokens, int position, int lineNumber)
+    {
+        if(width > indentStack.Peek())
+        {
+            indentStack.Push(width);
+            tokens.Add(new Token("", TokenType.INDENT, position, lineNumber));
+            return;
+        }
+
+        while(width < indentStack.Peek())
+        {
+            indentStack.Pop();
+            tokens.Add(new Token("", TokenType.DEDENT, position, lineNumber));
+        }
+
+        if(width != indentStack.Peek())
+        {
+            tokens.Add(new Token("", TokenType.INVALID, position, lineNumber, "Dedent does not match any outer indentation level"));
+        }
+    }
 
     public static List<Token> Tokenize(string input)
     {
         List<Token> tokens = new List<Token>();
-        int lineNumber = 0; 
+        int lineNumber = 0;
+
+        
+        Stack<int> indentStack = new Stack<int>();
+        indentStack.Push(0);
+        bool atLineStart = true;
 
         for(int i = 0; i < input.Length;)
         {
             StringBuilder runningTokenSymbol = new StringBuilder();
-            
-            States currentState = States.START;
+
+            States currentState = atLineStart ? States.LINE_START : States.START;
             States nextState = currentState; 
             CharacterClass charClass = CharacterClass.INVALID;
 
@@ -243,16 +322,43 @@ public class Lexer
                 currentState = nextState; 
                 runningTokenSymbol.Append(input[i + runningCount]);
                 runningCount++;
+                
+            }
+
+            if(atLineStart)
+            {
+                atLineStart = false;
+
+                bool blankLine = i + runningCount >= input.Length
+                    || GetCharacterClass(input[i + runningCount]) == CharacterClass.NEWLINE;
+
+                if(!blankLine) HandleIndentation(runningCount, indentStack, tokens, i, lineNumber);
+
+                i += runningCount;
+                continue;
             }
 
             string capturedString = runningTokenSymbol.ToString();
 
-            Token token = new Token(capturedString, nextState == States.UNRECOGNIZED ? TokenType.INVALID : AcceptingStates[currentState], i, lineNumber); 
-            
+            Token token = new Token(capturedString, nextState == States.UNRECOGNIZED ? TokenType.INVALID : AcceptingStates[currentState], i, lineNumber);
+
             tokens.Add(token);
-            i += runningCount; 
+
+            if(currentState == States.NEWLINE)
+            {
+                lineNumber += capturedString.Count(c => c == '\n');
+                atLineStart = true;
+            }
+
+            i += runningCount;
         }
 
-        return tokens; 
+        while(indentStack.Peek() > 0)
+        {
+            indentStack.Pop();
+            tokens.Add(new Token("", TokenType.DEDENT, input.Length, lineNumber));
+        }
+
+        return tokens;
     }
 }
