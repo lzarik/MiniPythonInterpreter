@@ -1,5 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Metadata.Ecma335;
+using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using Grammar;
 
@@ -12,7 +13,12 @@ public abstract class Terminal : Node
     public string Symbol { get; private set; }
     public Terminal(string symbol)
     {
-        this.Symbol = symbol;  
+        this.Symbol = symbol;
+    }
+
+    public override string ToString()
+    {
+        return $"{GetType().Name}: \"{Symbol}\"";
     }
 }
 
@@ -25,6 +31,11 @@ public abstract class Production : Node
         Token = token;
         Children = new List<Node>();
     }
+
+    public override string ToString()
+    {
+        return GetType().Name;
+    }
 }
 
 public class Integer : Terminal
@@ -36,6 +47,18 @@ public class Integer : Terminal
         if(token.Definition != TokenType.NUMBER) return null; 
 
         return new Integer(token.Lexeme);
+    }
+}
+
+public class PlusSymbol : Terminal
+{
+    public PlusSymbol(string symbol) : base(symbol) {} 
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.ADD) return null; 
+
+        return new PlusSymbol(token.Lexeme);
     }
 }
 
@@ -53,6 +76,20 @@ public class Variable : Terminal
     }
 }
 
+public class Whitespace : Terminal
+{
+    public Whitespace(string symbol) : base(symbol)
+    {
+    }
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.WHITESPACE) return null;
+
+        return new Whitespace(token.Lexeme);
+    }
+}
+
 public class Plus : Production
 {
     public Plus(Token token) : base(token)
@@ -62,6 +99,8 @@ public class Plus : Production
     public static Production Parse(Token token)
     {
         if(token.Definition != TokenType.ADD) return null;
+
+        
 
         return new Plus(token);
     }
@@ -87,8 +126,10 @@ public class Term : Production
     {
     }
 
-    public static Terminal Parse(Token token)
+    public static Production Parse(Token token)
     {
+        Term term = new Term(token);
+
         List<Func<Token, Terminal>> funcs = new List<Func<Token, Terminal>>()
         {
           Variable.Parse,
@@ -101,21 +142,25 @@ public class Term : Production
 
             if(result == null) continue;
 
-            return result;
+            term.Children.Add(result);
+
+            return term;
         }
 
         return null; 
     }
 }
 
-public class Operator : Production
+public class Operation : Production
 {
-    public Operator(Token token) : base(token)
+    public Operation(Token token) : base(token)
     {
     }
 
     public static Production Parse(Token token)
     {
+        Operation operation = new Operation(token); 
+
         List<Func<Token, Production>> funcs = new List<Func<Token, Production>>()
         {
           Plus.Parse,
@@ -128,12 +173,16 @@ public class Operator : Production
 
             if(result == null) continue;
 
-            return result;
+            operation.Children.Add(result);
+
+            return operation;
         }
 
         return null; 
     }
 }
+
+public delegate Production GetNode(ref ReadOnlySpan<Token> tokens);
 
 public class Expression : Production
 {
@@ -141,35 +190,37 @@ public class Expression : Production
     {
     }
 
-    public static Production Parse(List<Token> tokens, int current, out int end)
+    public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        Expression expression = new Expression(tokens[current]);
+        Expression expression = new Expression(tokens[0]);
 
-        Terminal firstTerm = Term.Parse(tokens[current]);
+        Production firstTerm = Term.Parse(tokens[0]);
         expression.Children.Add(firstTerm);
-        current++;
-        end = current;
+        tokens = tokens.Slice(1);
 
-        if(current >= tokens.Count) return expression;
-
-        while(tokens[current].Definition == TokenType.WHITESPACE)
+        if(tokens.IsEmpty) 
         {
-            current++; 
+
+            return expression;
         }
 
-        if(tokens[current].Definition == TokenType.ADD || tokens[current].Definition == TokenType.SUBTRACT)
+        while(tokens[0].Definition == TokenType.WHITESPACE)
         {
-            Production op = Operator.Parse(tokens[current]);
-            current++; 
+            tokens = tokens.Slice(1);
+        }
+
+        if(tokens[0].Definition == TokenType.ADD || tokens[0].Definition == TokenType.SUBTRACT)
+        {
+            Production op = Operation.Parse(tokens[0]);
+            tokens = tokens.Slice(1);
            
 
-            while(tokens[current].Definition == TokenType.WHITESPACE)
+            while(tokens[0].Definition == TokenType.WHITESPACE)
             {
-                current++; 
+                tokens = tokens.Slice(1);
             }
-            end = current;
             
-            Production secondTerm = Expression.Parse(tokens, current, out end);
+            Production secondTerm = Expression.Parse(ref tokens);
 
             expression.Children.Add(op);
             expression.Children.Add(secondTerm);
@@ -179,15 +230,48 @@ public class Expression : Production
     }
 }
 
+public class Assignment : Production
+{
+    public Assignment(Token token) : base(token) {}
+
+    public static Production Parse(ReadOnlySpan<Token> tokens)
+    {
+        Terminal variableName = Variable.Parse(tokens[0]);
+
+        if(variableName == null) return null;
+
+        Assignment assignment = new Assignment(tokens[0]);
+        tokens = tokens.Slice(1);
+
+        return assignment;
+    }
+}
+
 public class Statement : Production
 {
     public Statement(Token token) : base(token)
     {
     }
 
-    public static Production Parse(List<Token> tokens, int start, out int end)
+    public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        return Expression.Parse(tokens, start, out end);
+        GetNode getNode = Expression.Parse;
+
+        List<GetNode> tryParses = new List<GetNode>()
+        {
+            Expression.Parse,
+        };
+
+        foreach(GetNode parse in tryParses)
+        {
+            Production output = parse.Invoke(ref tokens);
+
+            if(output == null) continue;
+
+            return output;
+        }
+
+        return null;
     }
 }
 
@@ -199,8 +283,8 @@ public class Program
         Children = new List<Production>();
     }
 
-    public static Production Parse(List<Token> tokens, int start, out int end)
+    public static Production Parse(ReadOnlySpan<Token> tokens)
     {
-        return Statement.Parse(tokens, start, out end);
+        return Statement.Parse(ref tokens);
     }
 }

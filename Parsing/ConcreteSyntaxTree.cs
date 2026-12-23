@@ -1,6 +1,8 @@
 ﻿using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
+using System.Runtime.InteropServices;
 using Grammar;
+using Microsoft.VisualBasic;
 
 namespace Parsing;
 
@@ -11,17 +13,25 @@ public class ReturnValue
 
 public class ConcreteSyntaxTree
 {
-    private void PrintTree()
+    private static void PrintTree(Node node, int depth = 0)
     {
-        
+        string indent = new string(' ', depth * 2);
+        Console.WriteLine(indent + node);
+
+        if(node is not Production production) return;
+
+        foreach(Node child in production.Children)
+        {
+            PrintTree(child, depth + 1);
+        }
     }
 
     public static Production BuildCST(List<Token> tokens)
     {
-        int start = 0; 
+        ReadOnlySpan<Token> remaining = CollectionsMarshal.AsSpan(tokens);
         Program program = new Program();
 
-        foreach(Token token in tokens)
+        while(remaining.Length != 0)
         {
             if(false) // need to check if there is a function definition, none yet defined in my grammar
             {
@@ -29,9 +39,14 @@ public class ConcreteSyntaxTree
             }
             else
             {
-                program.Children.Add(Statement.Parse(tokens, start, out int end));
-                start = end;
+                program.Children.Add(Statement.Parse(ref remaining));
+                
             }
+        }
+
+        foreach(Production node in program.Children)
+        {
+            PrintTree(node);
         }
         return null; 
     }
