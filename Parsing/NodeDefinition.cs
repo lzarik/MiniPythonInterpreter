@@ -62,6 +62,19 @@ public class PlusSymbol : Terminal
     }
 }
 
+public class MinusSymbol : Terminal
+{
+    public MinusSymbol(string symbol) : base(symbol) {} 
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.SUBTRACT) return null; 
+
+        return new MinusSymbol(token.Lexeme);
+    }
+}
+
+
 public class Variable : Terminal
 {
     public Variable(string symbol) : base(symbol)
@@ -100,9 +113,10 @@ public class Plus : Production
     {
         if(token.Definition != TokenType.ADD) return null;
 
-        
+        Plus plus = new Plus(token);
+        plus.Children.Add(PlusSymbol.Parse(token));
 
-        return new Plus(token);
+        return plus;
     }
 }
 
@@ -116,7 +130,10 @@ public class Minus : Production
     {
         if(token.Definition != TokenType.SUBTRACT) return null;
 
-        return new Minus(token);
+        Minus minus = new Minus(token);
+        minus.Children.Add(MinusSymbol.Parse(token));
+
+        return minus;
     }
 }
 
