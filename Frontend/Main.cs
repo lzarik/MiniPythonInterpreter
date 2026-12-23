@@ -5,12 +5,10 @@ using static Parse;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static void Main(string[] filePath)
     {
-        Console.WriteLine("Give me some input");
-        string? userInput = Console.ReadLine();
-
-        List<Token> tokens = Tokenize(userInput!);
+        string program = File.ReadAllText(filePath[0]);
+        List<Token> tokens = Tokenize(program!);
     
         foreach(Token token in tokens)
         {
