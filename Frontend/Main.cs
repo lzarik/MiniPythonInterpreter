@@ -11,7 +11,7 @@ public class Program
         string? userInput = Console.ReadLine();
 
         List<Token> tokens = Tokenize(userInput!);
-
+    
         foreach(Token token in tokens)
         {
             Console.WriteLine(token);

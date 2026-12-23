@@ -74,6 +74,30 @@ public class MinusSymbol : Terminal
     }
 }
 
+public class MultiplySymbol : Terminal
+{
+    public MultiplySymbol(string symbol) : base(symbol) {} 
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.MULTIPLY) return null; 
+
+        return new MultiplySymbol(token.Lexeme);
+    }
+}
+
+public class DivideSymbol : Terminal
+{
+    public DivideSymbol(string symbol) : base(symbol) {} 
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.DIVIDE) return null; 
+
+        return new DivideSymbol(token.Lexeme);
+    }
+}
+
 
 public class Variable : Terminal
 {
@@ -137,6 +161,40 @@ public class Minus : Production
     }
 }
 
+public class Multiply : Production
+{
+    public Multiply(Token token) : base(token)
+    {
+    }
+
+    public static Production Parse(Token token)
+    {
+        if(token.Definition != TokenType.MULTIPLY) return null;
+
+        Multiply multiply = new Multiply(token);
+        multiply.Children.Add(MultiplySymbol.Parse(token));
+
+        return multiply;
+    }
+}
+
+public class Divide : Production
+{
+    public Divide(Token token) : base(token)
+    {
+    }
+
+    public static Production Parse(Token token)
+    {
+        if(token.Definition != TokenType.DIVIDE) return null;
+
+        Divide divide = new Divide(token);
+        divide.Children.Add(DivideSymbol.Parse(token));
+
+        return divide;
+    }
+}
+
 public class Term : Production
 {
     public Term(Token token) : base(token)
@@ -182,6 +240,8 @@ public class Operation : Production
         {
           Plus.Parse,
           Minus.Parse,
+          Multiply.Parse,
+          Divide.Parse,
         };
 
         foreach(Func<Token, Production> function in funcs)
@@ -207,41 +267,56 @@ public class Expression : Production
     {
     }
 
+    private static Dictionary<TokenType, int> BindingPowers = new Dictionary<TokenType, int>()
+    {
+        [TokenType.ADD] = 10,
+        [TokenType.SUBTRACT] = 10,
+        [TokenType.MULTIPLY] = 20,
+        [TokenType.DIVIDE] = 20,
+    };
+
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
         Expression expression = new Expression(tokens[0]);
-
         Production firstTerm = Term.Parse(tokens[0]);
+        
+        tokens = tokens.Slice(1);
         expression.Children.Add(firstTerm);
+
+        if(tokens.IsEmpty) return expression;
+
+        while(tokens[0].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1);
+   
+        Production op = Operation.Parse(tokens[0]);
         tokens = tokens.Slice(1);
 
-        if(tokens.IsEmpty) 
+        while(tokens[0].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1);
+        
+        Production secondTerm = Parse(ref tokens);
+
+        if(secondTerm.Children.Count > 1 && secondTerm.Children[1] is Production operatorToScan)
         {
-
-            return expression;
-        }
-
-        while(tokens[0].Definition == TokenType.WHITESPACE)
-        {
-            tokens = tokens.Slice(1);
-        }
-
-        if(tokens[0].Definition == TokenType.ADD || tokens[0].Definition == TokenType.SUBTRACT)
-        {
-            Production op = Operation.Parse(tokens[0]);
-            tokens = tokens.Slice(1);
-           
-
-            while(tokens[0].Definition == TokenType.WHITESPACE)
+            if(BindingPowers[operatorToScan.Token.Definition] < BindingPowers[op.Token.Definition])
             {
-                tokens = tokens.Slice(1);
-            }
-            
-            Production secondTerm = Expression.Parse(ref tokens);
+                expression.Children.Add(op);
+                expression.Children.Add(secondTerm.Children[0]);
+                
+                Node term = secondTerm.Children[2];
+                Node lowerBindedOp = secondTerm.Children[1];
 
-            expression.Children.Add(op);
-            expression.Children.Add(secondTerm);
+                secondTerm.Children.Clear();
+                secondTerm.Children.Add(term);
+                secondTerm.Children.Add(lowerBindedOp);
+                secondTerm.Children.Add(expression);
+
+                return secondTerm; 
+            }
         }
+
+        
+        expression.Children.Add(op);
+        expression.Children.Add(secondTerm);
+        
 
         return expression;
     }
