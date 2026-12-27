@@ -14,5 +14,8 @@ public enum TokenType
     DEDENT,
     LPAREN,
     RPAREN,
+    COLON,
+    IF,
+    WHILE,
     INVALID,
 }

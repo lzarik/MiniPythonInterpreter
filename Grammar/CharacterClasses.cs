@@ -12,6 +12,7 @@ public enum CharacterClass
     NEWLINE,
     LPAREN,
     RPAREN,
+    COLON,
     QUOTATION, // need to add
     INVALID,
 }
