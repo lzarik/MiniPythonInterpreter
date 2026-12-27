@@ -21,6 +21,8 @@ public enum States
     NEWLINE,
     LINE_START,   
     INDENTATION,  
+    LPAREN,
+    RPAREN,
     UNRECOGNIZED,
     DEAD,
 
@@ -40,6 +42,8 @@ public class Lexer
         [(States.START, CharacterClass.EQUALS)] = States.EQUALS,
         [(States.START, CharacterClass.INVALID)] = States.UNRECOGNIZED,
         [(States.START, CharacterClass.NEWLINE)] = States.NEWLINE,
+        [(States.START, CharacterClass.LPAREN)] = States.LPAREN,
+        [(States.START, CharacterClass.RPAREN)] = States.RPAREN,
 
         [(States.NUMBER, CharacterClass.DIGIT)] = States.NUMBER,
         [(States.NUMBER, CharacterClass.LETTER)] = States.UNRECOGNIZED,
@@ -51,6 +55,8 @@ public class Lexer
         [(States.NUMBER, CharacterClass.EQUALS)] = States.DEAD,
         [(States.NUMBER, CharacterClass.INVALID)] = States.DEAD,
         [(States.NUMBER, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.NUMBER, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.LETTER, CharacterClass.DIGIT)] = States.LETTER,
         [(States.LETTER, CharacterClass.LETTER)] = States.LETTER,
@@ -62,6 +68,8 @@ public class Lexer
         [(States.LETTER, CharacterClass.EQUALS)] = States.DEAD,
         [(States.LETTER, CharacterClass.INVALID)] = States.DEAD,
         [(States.LETTER, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.LETTER, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.LETTER, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.UNDERSCORE, CharacterClass.DIGIT)] = States.LETTER,
         [(States.UNDERSCORE, CharacterClass.LETTER)] = States.LETTER,
@@ -73,6 +81,8 @@ public class Lexer
         [(States.UNDERSCORE, CharacterClass.EQUALS)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.INVALID)] = States.DEAD,
         [(States.UNDERSCORE, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.UNDERSCORE, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.WHITESPACE, CharacterClass.DIGIT)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.LETTER)] = States.DEAD,
@@ -84,6 +94,8 @@ public class Lexer
         [(States.WHITESPACE, CharacterClass.EQUALS)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.INVALID)] = States.DEAD,
         [(States.WHITESPACE, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.WHITESPACE, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.PLUS, CharacterClass.DIGIT)] = States.DEAD,
         [(States.PLUS, CharacterClass.LETTER)] = States.DEAD,
@@ -95,6 +107,8 @@ public class Lexer
         [(States.PLUS, CharacterClass.EQUALS)] = States.DEAD,
         [(States.PLUS, CharacterClass.INVALID)] = States.DEAD,
         [(States.PLUS, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.PLUS, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.PLUS, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.DASH, CharacterClass.DIGIT)] = States.DEAD,
         [(States.DASH, CharacterClass.LETTER)] = States.DEAD,
@@ -106,6 +120,8 @@ public class Lexer
         [(States.DASH, CharacterClass.EQUALS)] = States.DEAD,
         [(States.DASH, CharacterClass.INVALID)] = States.DEAD,
         [(States.DASH, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.DASH, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.DASH, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.SLASH, CharacterClass.DIGIT)] = States.DEAD,
         [(States.SLASH, CharacterClass.LETTER)] = States.DEAD,
@@ -117,6 +133,8 @@ public class Lexer
         [(States.SLASH, CharacterClass.EQUALS)] = States.DEAD,
         [(States.SLASH, CharacterClass.INVALID)] = States.DEAD,
         [(States.SLASH, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.SLASH, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.SLASH, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.STAR, CharacterClass.DIGIT)] = States.DEAD,
         [(States.STAR, CharacterClass.LETTER)] = States.DEAD,
@@ -128,6 +146,8 @@ public class Lexer
         [(States.STAR, CharacterClass.EQUALS)] = States.DEAD,
         [(States.STAR, CharacterClass.INVALID)] = States.DEAD,
         [(States.STAR, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.STAR, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.STAR, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.STARSTAR, CharacterClass.DIGIT)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.LETTER)] = States.DEAD,
@@ -139,6 +159,8 @@ public class Lexer
         [(States.STARSTAR, CharacterClass.EQUALS)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.INVALID)] = States.DEAD,
         [(States.STARSTAR, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.STARSTAR, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.EQUALS, CharacterClass.DIGIT)] = States.DEAD,
         [(States.EQUALS, CharacterClass.LETTER)] = States.DEAD,
@@ -150,6 +172,8 @@ public class Lexer
         [(States.EQUALS, CharacterClass.EQUALS)] = States.DEAD,
         [(States.EQUALS, CharacterClass.INVALID)] = States.DEAD,
         [(States.EQUALS, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.EQUALS, CharacterClass.RPAREN)] = States.DEAD,
 
         // Consecutive newline characters ("\r\n", blank lines) collapse into one NEWLINE token.
         [(States.NEWLINE, CharacterClass.DIGIT)] = States.DEAD,
@@ -162,6 +186,8 @@ public class Lexer
         [(States.NEWLINE, CharacterClass.EQUALS)] = States.DEAD,
         [(States.NEWLINE, CharacterClass.INVALID)] = States.DEAD,
         [(States.NEWLINE, CharacterClass.NEWLINE)] = States.NEWLINE,
+        [(States.NEWLINE, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.NEWLINE, CharacterClass.RPAREN)] = States.DEAD,
 
         // At the start of a line only whitespace is consumed. Anything else goes DEAD right away,
         // which means "indentation width 0", and the next pass lexes it from START as usual.
@@ -175,6 +201,8 @@ public class Lexer
         [(States.LINE_START, CharacterClass.EQUALS)] = States.DEAD,
         [(States.LINE_START, CharacterClass.INVALID)] = States.DEAD,
         [(States.LINE_START, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.LINE_START, CharacterClass.RPAREN)] = States.DEAD,
 
         [(States.INDENTATION, CharacterClass.DIGIT)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.LETTER)] = States.DEAD,
@@ -186,6 +214,34 @@ public class Lexer
         [(States.INDENTATION, CharacterClass.EQUALS)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.INVALID)] = States.DEAD,
         [(States.INDENTATION, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.INDENTATION, CharacterClass.RPAREN)] = States.DEAD,
+
+        [(States.LPAREN, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.LETTER)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.PLUS)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.EQUALS)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.INVALID)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.LPAREN, CharacterClass.RPAREN)] = States.DEAD,
+
+        [(States.RPAREN, CharacterClass.DIGIT)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.LETTER)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.WHITESPACE)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.PLUS)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.NEGATIVE)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.MULTIPLY)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.DIVIDE)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.EQUALS)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.INVALID)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.NEWLINE)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.LPAREN)] = States.DEAD,
+        [(States.RPAREN, CharacterClass.RPAREN)] = States.DEAD,
     };
 
     private static Dictionary<States, TokenType> AcceptingStates = new Dictionary<States, TokenType>()
@@ -200,6 +256,8 @@ public class Lexer
         [States.EQUALS] = TokenType.ASSIGN,
         [States.WHITESPACE] = TokenType.WHITESPACE,
         [States.NEWLINE] = TokenType.NEWLINE,
+        [States.LPAREN] = TokenType.LPAREN,
+        [States.RPAREN] = TokenType.RPAREN,
     };
 
     private static CharacterClass GetCharacterClass(char character)
@@ -225,6 +283,14 @@ public class Lexer
             case '/':
             {
                 return CharacterClass.DIVIDE;
+            }
+            case '(':
+            {
+                return CharacterClass.LPAREN;
+            }
+            case ')':
+            {
+                return CharacterClass.RPAREN;
             }
             case '=':
             {

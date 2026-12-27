@@ -12,5 +12,7 @@ public enum TokenType
     NEWLINE,
     INDENT,
     DEDENT,
+    LPAREN,
+    RPAREN,
     INVALID,
 }

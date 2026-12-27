@@ -10,5 +10,8 @@ public enum CharacterClass
     WHITESPACE,
     EXPONENT,
     NEWLINE,
+    LPAREN,
+    RPAREN,
+    QUOTATION, // need to add
     INVALID,
 }
