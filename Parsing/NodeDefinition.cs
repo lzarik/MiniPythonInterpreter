@@ -8,6 +8,9 @@ using Grammar;
 public abstract class Node
 {
     public Node() {}
+
+    // Every CST node must say what AST node it becomes (null = dropped, e.g. whitespace).
+    public abstract ASTNode? ToAST();
 }
 public abstract class Terminal : Node
 {
@@ -21,6 +24,12 @@ public abstract class Terminal : Node
     {
         return $"{GetType().Name}: \"{Symbol}\"";
     }
+}
+
+// Every terminal implements this so the compiler enforces a static Parse method.
+public interface IParsableTerminal
+{
+    static abstract Terminal Parse(Token token);
 }
 
 public abstract class Production : Node
@@ -38,10 +47,6 @@ public abstract class Production : Node
         return GetType().Name;
     }
 }
-
-
-
-
 
 public class Program
 {

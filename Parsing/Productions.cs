@@ -15,6 +15,11 @@ public class Plus : Production
 
         return plus;
     }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
+    }
 }
 
 public class Minus : Production
@@ -31,6 +36,11 @@ public class Minus : Production
         minus.Children.Add(MinusSymbol.Parse(token));
 
         return minus;
+    }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
     }
 }
 
@@ -49,6 +59,11 @@ public class Multiply : Production
 
         return multiply;
     }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
+    }
 }
 
 public class Divide : Production
@@ -65,6 +80,11 @@ public class Divide : Production
         divide.Children.Add(DivideSymbol.Parse(token));
 
         return divide;
+    }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
     }
 }
 
@@ -96,6 +116,11 @@ public class Term : Production
         }
 
         return null; 
+    }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
     }
 }
 
@@ -129,6 +154,11 @@ public class Operation : Production
         }
 
         return null; 
+    }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
     }
 }
 
@@ -169,7 +199,9 @@ public class Expression : Production
 
         if(secondTerm.Children.Count > 1 && secondTerm.Children[1] is Production operatorToScan)
         {
-            if(BindingPowers[operatorToScan.Token.Definition] < BindingPowers[op.Token.Definition])
+            if(operatorToScan.Children[0] is not Production operatorTerminal) throw new ArgumentException("Error in parsing the operator");
+
+            if(BindingPowers[operatorTerminal.Token.Definition] < BindingPowers[op.Token.Definition])
             {
                 expression.Children.Add(op);
                 expression.Children.Add(secondTerm.Children[0]);
@@ -193,6 +225,27 @@ public class Expression : Production
 
         return expression;
     }
+
+    public override ASTNode? ToAST()
+    {
+        if(Children.Count == 1)
+        {
+            return Children[0].ToAST();
+        }
+        else
+        {
+            // hard coding this part 
+
+            ASTNode firstTerm = Children[0].ToAST();
+            ASTNode secondTerm = Children[2].ToAST();
+
+            PlusAST operation = (PlusAST)Children[1].ToAST();
+            operation.Children.Add(firstTerm);
+            operation.Children.Add(secondTerm);
+
+            return operation;
+        }
+    }
 }
 
 public class Assignment : Production
@@ -209,6 +262,11 @@ public class Assignment : Production
         tokens = tokens.Slice(1);
 
         return assignment;
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
     }
 }
 
@@ -237,5 +295,10 @@ public class Statement : Production
         }
 
         return null;
+    }
+
+    public override ASTNode? ToAST()
+    {
+        return Children[0].ToAST();
     }
 }

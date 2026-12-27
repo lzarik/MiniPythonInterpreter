@@ -26,7 +26,7 @@ public class ConcreteSyntaxTree
         }
     }
 
-    public static Production BuildCST(List<Token> tokens)
+    public static Program BuildCST(List<Token> tokens)
     {
         ReadOnlySpan<Token> remaining = CollectionsMarshal.AsSpan(tokens);
         Program program = new Program();
@@ -48,6 +48,6 @@ public class ConcreteSyntaxTree
         {
             PrintTree(node);
         }
-        return null; 
+        return program; 
     }
 }
