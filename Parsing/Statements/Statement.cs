@@ -4,7 +4,7 @@ public class Statement : Production<Statement>, IParsableProduction
 {
     public Statement() {}
 
-    private static Dictionary<TokenType, GetNode> TokenToParseMethod = new Dictionary<TokenType, GetNode>()
+    private static Dictionary<TokenType, GetProduction> TokenToParseMethod = new Dictionary<TokenType, GetProduction>()
     {
         [TokenType.IF] = IfStatement.Parse,
         [TokenType.WHILE] = While.Parse,
@@ -12,7 +12,7 @@ public class Statement : Production<Statement>, IParsableProduction
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        GetNode output = TokenToParseMethod.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, SimpleStatement.Parse);
+        GetProduction output = TokenToParseMethod.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, SimpleStatement.Parse);
         Production finalProduction = output.Invoke(ref tokens);
 
         if(finalProduction == null) return null;
@@ -38,15 +38,15 @@ public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
 
         SimpleStatement simpleStatement = new SimpleStatement();
 
-        GetNode getNode = Expression.Parse;
+        GetProduction getNode = Expression.Parse;
 
-        List<GetNode> tryParses = new List<GetNode>()
+        List<GetProduction> tryParses = new List<GetProduction>()
         {
             Expression.Parse,  
             Assignment.Parse,
         };
 
-        foreach(GetNode parse in tryParses)
+        foreach(GetProduction parse in tryParses)
         {
             Production output = parse.Invoke(ref tokens);
 

@@ -42,7 +42,9 @@ public abstract class Production<TSelf> : Production where TSelf : Production<TS
 public abstract class Production : Node
 {
     public List<Node> Children;
-    public delegate Production GetNode(ref ReadOnlySpan<Token> tokens);
+    public delegate Production GetProduction(ref ReadOnlySpan<Token> tokens);
+    public delegate Terminal GetTerminal(Token token);
+    
     public Production()
     {
         Children = new List<Node>();
@@ -60,14 +62,14 @@ public class Program : Production<Program>, IParsableProduction
     {
     }
 
-    private static Dictionary<TokenType, GetNode> TokenToMatchingProduction = new Dictionary<TokenType, GetNode>()
+    private static Dictionary<TokenType, GetProduction> TokenToMatchingProduction = new Dictionary<TokenType, GetProduction>()
     {
         [TokenType.DEF] = Function.Parse,
     };
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        GetNode parse = TokenToMatchingProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, Statement.Parse);
+        GetProduction parse = TokenToMatchingProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, Statement.Parse);
 
         return parse.Invoke(ref tokens);
     }
