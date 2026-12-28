@@ -39,8 +39,12 @@ public class ConcreteSyntaxTree
             }
             else
             {
-                program.Children.Add(Statement.Parse(ref remaining));
-                
+                Production statement = Statement.Parse(ref remaining);
+
+                // Nothing was consumed, so looping again would never end.
+                if(statement == null) throw new ArgumentException($"Could not parse a statement at: {remaining[0]}");
+
+                program.Children.Add(statement);
             }
         }
 
