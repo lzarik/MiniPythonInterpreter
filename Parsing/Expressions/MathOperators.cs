@@ -2,7 +2,7 @@ using Grammar;
 
 public class Plus : Production
 {
-    public Plus(Token token) : base(token)
+    public Plus()
     {
     }
 
@@ -10,7 +10,7 @@ public class Plus : Production
     {
         if(token.Definition != TokenType.ADD) return null;
 
-        Plus plus = new Plus(token);
+        Plus plus = new Plus();
         plus.Children.Add(PlusSymbol.Parse(token));
 
         return plus;
@@ -24,13 +24,13 @@ public class Plus : Production
 
 public class PlusSymbol : Terminal, IParsableTerminal
 {
-    public PlusSymbol(string symbol) : base(symbol) {} 
+    public PlusSymbol(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.ADD) return null; 
 
-        return new PlusSymbol(token.Lexeme);
+        return new PlusSymbol(token);
     }
 
     public override ASTNode? ToAST()
@@ -41,7 +41,7 @@ public class PlusSymbol : Terminal, IParsableTerminal
 
 public class Minus : Production
 {
-    public Minus(Token token) : base(token)
+    public Minus() 
     {
     }
 
@@ -49,7 +49,7 @@ public class Minus : Production
     {
         if(token.Definition != TokenType.SUBTRACT) return null;
 
-        Minus minus = new Minus(token);
+        Minus minus = new Minus();
         minus.Children.Add(MinusSymbol.Parse(token));
 
         return minus;
@@ -63,13 +63,13 @@ public class Minus : Production
 
 public class MinusSymbol : Terminal, IParsableTerminal
 {
-    public MinusSymbol(string symbol) : base(symbol) {} 
+    public MinusSymbol(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.SUBTRACT) return null; 
 
-        return new MinusSymbol(token.Lexeme);
+        return new MinusSymbol(token);
     }
 
     public override ASTNode? ToAST()
@@ -80,7 +80,7 @@ public class MinusSymbol : Terminal, IParsableTerminal
 
 public class Multiply : Production
 {
-    public Multiply(Token token) : base(token)
+    public Multiply()
     {
     }
 
@@ -88,7 +88,7 @@ public class Multiply : Production
     {
         if(token.Definition != TokenType.MULTIPLY) return null;
 
-        Multiply multiply = new Multiply(token);
+        Multiply multiply = new Multiply();
         multiply.Children.Add(MultiplySymbol.Parse(token));
 
         return multiply;
@@ -102,13 +102,13 @@ public class Multiply : Production
 
 public class MultiplySymbol : Terminal, IParsableTerminal
 {
-    public MultiplySymbol(string symbol) : base(symbol) {} 
+    public MultiplySymbol(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.MULTIPLY) return null; 
 
-        return new MultiplySymbol(token.Lexeme);
+        return new MultiplySymbol(token);
     }
 
     public override ASTNode? ToAST()
@@ -119,7 +119,7 @@ public class MultiplySymbol : Terminal, IParsableTerminal
 
 public class Divide : Production
 {
-    public Divide(Token token) : base(token)
+    public Divide()
     {
     }
 
@@ -127,7 +127,7 @@ public class Divide : Production
     {
         if(token.Definition != TokenType.DIVIDE) return null;
 
-        Divide divide = new Divide(token);
+        Divide divide = new Divide();
         divide.Children.Add(DivideSymbol.Parse(token));
 
         return divide;
@@ -141,13 +141,13 @@ public class Divide : Production
 
 public class DivideSymbol : Terminal, IParsableTerminal
 {
-    public DivideSymbol(string symbol) : base(symbol) {} 
+    public DivideSymbol(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.DIVIDE) return null; 
 
-        return new DivideSymbol(token.Lexeme);
+        return new DivideSymbol(token);
     }
 
     public override ASTNode? ToAST()

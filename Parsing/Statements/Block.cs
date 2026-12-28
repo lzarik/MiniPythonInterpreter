@@ -2,7 +2,7 @@ using Grammar;
 
 public class Block : Production
 {
-    public Block(Token token) : base(token) {}
+    public Block() {}
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
@@ -10,7 +10,7 @@ public class Block : Production
 
         ReadOnlySpan<Token> rest = tokens; // working copy: tokens only moves when we succeed
 
-        Block block = new Block(rest[0]);
+        Block block = new Block();
         
         Terminal newLine = NewLine.Parse(rest[0]);
 
@@ -40,7 +40,7 @@ public class Block : Production
 
 public class NewLine : Terminal, IParsableTerminal
 {
-    public NewLine(string symbol) : base(symbol)
+    public NewLine(Token token) : base(token)
     {
     }
 
@@ -48,7 +48,7 @@ public class NewLine : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.NEWLINE) return null;
 
-        return new NewLine(token.Lexeme);
+        return new NewLine(token);
     }
 
     public override ASTNode? ToAST()
@@ -59,7 +59,7 @@ public class NewLine : Terminal, IParsableTerminal
 
 public class Whitespace : Terminal, IParsableTerminal
 {
-    public Whitespace(string symbol) : base(symbol)
+    public Whitespace(Token token) : base(token)
     {
     }
 
@@ -67,7 +67,7 @@ public class Whitespace : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.WHITESPACE) return null;
 
-        return new Whitespace(token.Lexeme);
+        return new Whitespace(token);
     }
 
     public override ASTNode? ToAST()

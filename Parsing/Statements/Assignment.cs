@@ -2,7 +2,7 @@ using Grammar;
 
 public class Assignment : Production
 {
-    public Assignment(Token token) : base(token) {}
+    public Assignment() {}
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
@@ -10,7 +10,7 @@ public class Assignment : Production
 
         ReadOnlySpan<Token> rest = tokens; // working copy: tokens only moves when we succeed
 
-        Assignment assignment = new Assignment(rest[0]);
+        Assignment assignment = new Assignment();
         Terminal variableName = Variable.Parse(rest[0]);
 
         if(variableName == null) return null;
@@ -47,13 +47,13 @@ public class Assignment : Production
 
 public class AssignSymbol : Terminal, IParsableTerminal
 {
-    public AssignSymbol(string symbol) : base(symbol) {} 
+    public AssignSymbol(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.ASSIGN) return null; 
 
-        return new AssignSymbol(token.Lexeme);
+        return new AssignSymbol(token);
     }
 
     public override ASTNode? ToAST()

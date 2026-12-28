@@ -2,7 +2,7 @@ using Grammar;
 
 public class Expression : Production
 {
-    public Expression(Token token) : base(token)
+    public Expression()
     {
     }
 
@@ -19,9 +19,9 @@ public class Expression : Production
     {
         if(tokens.IsEmpty) return null;
 
-        ReadOnlySpan<Token> rest = tokens; // working copy: tokens only moves when we succeed
+        ReadOnlySpan<Token> rest = tokens;
 
-        Expression expression = new Expression(rest[0]);
+        Expression expression = new Expression();
         Production firstTerm = Term.Parse(rest[0]);
 
         if(firstTerm == null) return null;
@@ -39,7 +39,7 @@ public class Expression : Production
    
         Production op = Operation.Parse(rest[0]);
 
-        if(op == null) // not an operator, so leave it for the caller
+        if(op == null) 
         {
             tokens = rest;
             return expression;
@@ -57,22 +57,24 @@ public class Expression : Production
         {
             if(operatorToScan.Children[0] is not Production operatorTerminal) throw new ArgumentException("Error in parsing the operator");
 
-            if(BindingPowers[operatorTerminal.Token.Definition] < BindingPowers[op.Token.Definition])
-            {
-                expression.Children.Add(op);
-                expression.Children.Add(secondTerm.Children[0]);
+            throw new ArgumentException("Binding powers are broken");
+
+            // if(BindingPowers[operatorTerminal.Token.Definition] < BindingPowers[op.Token.Definition])
+            // {
+            //     expression.Children.Add(op);
+            //     expression.Children.Add(secondTerm.Children[0]);
                 
-                Node term = secondTerm.Children[2];
-                Node lowerBindedOp = secondTerm.Children[1];
+            //     Node term = secondTerm.Children[2];
+            //     Node lowerBindedOp = secondTerm.Children[1];
 
-                secondTerm.Children.Clear();
-                secondTerm.Children.Add(term);
-                secondTerm.Children.Add(lowerBindedOp);
-                secondTerm.Children.Add(expression);
+            //     secondTerm.Children.Clear();
+            //     secondTerm.Children.Add(term);
+            //     secondTerm.Children.Add(lowerBindedOp);
+            //     secondTerm.Children.Add(expression);
 
-                tokens = rest;
-                return secondTerm; 
-            }
+            //     tokens = rest;
+            //     return secondTerm; 
+            // }
         }
 
         

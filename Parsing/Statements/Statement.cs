@@ -1,33 +1,23 @@
 using Grammar;
 
-public delegate Production GetNode(ref ReadOnlySpan<Token> tokens);
-
 public class Statement : Production
 {
-    public Statement(Token token) : base(token)
+    public Statement() {}
+
+    private static Dictionary<TokenType, GetNode> TokenToParseMethod = new Dictionary<TokenType, GetNode>()
     {
-    }
+        [TokenType.IF] = IfStatement.Parse,
+        [TokenType.WHILE] = While.Parse,
+    };
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        GetNode getNode = Expression.Parse;
+        GetNode output = TokenToParseMethod.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, SimpleStatement.Parse);
+        Production finalProduction = output.Invoke(ref tokens);
 
-        List<GetNode> tryParses = new List<GetNode>()
-        {
-            SimpleStatement.Parse,
-            
-        };
+        if(finalProduction == null) return null;
 
-        foreach(GetNode parse in tryParses)
-        {
-            Production output = parse.Invoke(ref tokens);
-
-            if(output == null) continue;
-
-            return output;
-        }
-
-        return null;
+        return finalProduction;
     }
 
     public override ASTNode? ToAST()
@@ -38,7 +28,7 @@ public class Statement : Production
 
 public class SimpleStatement : Production
 {
-    public SimpleStatement(Token token) : base(token)
+    public SimpleStatement()
     {
     }
 
@@ -46,15 +36,14 @@ public class SimpleStatement : Production
     {
         if(tokens.IsEmpty) return null;
 
-        SimpleStatement simpleStatement = new SimpleStatement(tokens[0]);
+        SimpleStatement simpleStatement = new SimpleStatement();
 
         GetNode getNode = Expression.Parse;
 
         List<GetNode> tryParses = new List<GetNode>()
         {
-            Assignment.Parse,
             Expression.Parse,  
-            IfStatement.Parse
+            Assignment.Parse,
         };
 
         foreach(GetNode parse in tryParses)
@@ -63,12 +52,14 @@ public class SimpleStatement : Production
 
             if(output == null) continue;
 
-            Terminal newLine = NewLine.Parse(tokens[0]);
+            if(tokens.Length != 0)
+            {
+                Terminal newLine = NewLine.Parse(tokens[0]);
+                simpleStatement.Children.Add(newLine);
+                tokens = tokens.Slice(1);
+            }
 
             simpleStatement.Children.Add(output);
-            simpleStatement.Children.Add(newLine);
-
-            tokens = tokens.Slice(1);
 
             return simpleStatement;
         }

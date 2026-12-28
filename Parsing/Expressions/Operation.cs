@@ -2,13 +2,13 @@ using Grammar;
 
 public class Operation : Production
 {
-    public Operation(Token token) : base(token)
+    public Operation()
     {
     }
 
     public static Production Parse(Token token)
     {
-        Operation operation = new Operation(token); 
+        Operation operation = new Operation(); 
 
         List<Func<Token, Production>> funcs = new List<Func<Token, Production>>()
         {
@@ -16,7 +16,7 @@ public class Operation : Production
           Minus.Parse,
           Multiply.Parse,
           Divide.Parse,
-          EqualsEquals.Parse,
+          //EqualsEquals.Parse,
         };
 
         foreach(Func<Token, Production> function in funcs)

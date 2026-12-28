@@ -7,21 +7,23 @@ using Grammar;
 
 public abstract class Node
 {
+    public static readonly int FIRST_TOKEN = 0;
+
     public Node() {}
 
     public abstract ASTNode? ToAST();
 }
 public abstract class Terminal : Node
 {
-    public string Symbol { get; private set; }
-    public Terminal(string symbol)
+    public Token Token { get; private set; }
+    public Terminal(Token token)
     {
-        this.Symbol = symbol;
+        this.Token = token;
     }
 
     public override string ToString()
     {
-        return $"{GetType().Name}: \"{Symbol}\"";
+        return $"{GetType().Name}: \"{Token.Lexeme}\"";
     }
 }
 
@@ -32,12 +34,10 @@ public interface IParsableTerminal
 
 public abstract class Production : Node
 {
-    public Token Token { get; private set; }
     public List<Node> Children;
     public delegate Production GetNode(ref ReadOnlySpan<Token> tokens);
-    public Production(Token token)
+    public Production()
     {
-        Token = token;
         Children = new List<Node>();
     }
 
@@ -49,7 +49,7 @@ public abstract class Production : Node
 
 public class Program : Production
 {
-    public Program(Token token) : base(token) 
+    public Program()
     {
     }
 
@@ -58,9 +58,9 @@ public class Program : Production
         [TokenType.DEF] = Function.Parse,
     };
 
-    public static Production Parse(ReadOnlySpan<Token> tokens)
+    public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        GetNode parse = TokenToMatchingProduction.GetValueOrDefault(tokens[0].Definition, Statement.Parse);
+        GetNode parse = TokenToMatchingProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, Statement.Parse);
 
         return parse.Invoke(ref tokens);
     }

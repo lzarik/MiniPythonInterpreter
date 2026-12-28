@@ -33,19 +33,12 @@ public class ConcreteSyntaxTree
 
         while(remaining.Length != 0)
         {
-            if(false) // need to check if there is a function definition, none yet defined in my grammar
-            {
-                
-            }
-            else
-            {
-                Production statement = Statement.Parse(ref remaining);
+            Production production = Program.Parse(ref remaining);
 
-                // Nothing was consumed, so looping again would never end.
-                if(statement == null) throw new ArgumentException($"Could not parse a statement at: {remaining[0]}");
+            if(production == null) throw new ArgumentException($"Could not parse a statement at: {remaining[0]}");
 
-                program.Children.Add(statement);
-            }
+            program.Children.Add(production);
+            
         }
 
         foreach(Production node in program.Children)

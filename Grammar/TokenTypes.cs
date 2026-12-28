@@ -18,5 +18,6 @@ public enum TokenType
     COLON,
     IF,
     WHILE,
+    DEF,
     INVALID,
 }

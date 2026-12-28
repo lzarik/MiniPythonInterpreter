@@ -2,7 +2,7 @@ using Grammar;
 
 public class LeftParenthesis : Terminal, IParsableTerminal
 {
-    public LeftParenthesis(string symbol) : base(symbol)
+    public LeftParenthesis(Token token) : base(token)
     {
     }
 
@@ -10,7 +10,7 @@ public class LeftParenthesis : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.LPAREN) return null;
 
-        return new LeftParenthesis(token.Lexeme);
+        return new LeftParenthesis(token);
     }
 
     public override ASTNode? ToAST()
@@ -21,7 +21,7 @@ public class LeftParenthesis : Terminal, IParsableTerminal
 
 public class RightParenthesis : Terminal, IParsableTerminal
 {
-    public RightParenthesis(string symbol) : base(symbol)
+    public RightParenthesis(Token token) : base(token)
     {
     }
 
@@ -29,7 +29,7 @@ public class RightParenthesis : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.RPAREN) return null;
 
-        return new RightParenthesis(token.Lexeme);
+        return new RightParenthesis(token);
     }
 
     public override ASTNode? ToAST()

@@ -2,15 +2,19 @@ using Grammar;
 
 public class IfStatement : Production
 {
-    public IfStatement(Token token) : base(token) {}
+    public IfStatement() {}
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        if(tokens.IsEmpty) return null;
+        ReadOnlySpan<Token> rest = tokens;
+        IfStatement ifStatement = new IfStatement(); 
 
-        ReadOnlySpan<Token> rest = tokens; // working copy: tokens only moves when we succeed
+        while(!tokens.IsEmpty && tokens[0].Definition != TokenType.COLON)
+        {
+            
+        }
 
-        IfStatement ifStatement = new IfStatement(rest[0]);
+        
 
         Terminal ifTerminal = If.Parse(rest[0]);
 
@@ -51,7 +55,7 @@ public class IfStatement : Production
 
 public class If : Terminal, IParsableTerminal
 {
-    public If(string symbol) : base(symbol)
+    public If(Token token) : base(token)
     {
     }
 
@@ -59,7 +63,7 @@ public class If : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.IF) return null;
 
-        return new If(token.Lexeme);
+        return new If(token);
     }
 
     public override ASTNode? ToAST()
@@ -70,7 +74,7 @@ public class If : Terminal, IParsableTerminal
 
 public class Colon : Terminal, IParsableTerminal
 {
-    public Colon(string symbol) : base(symbol)
+    public Colon(Token token) : base(token)
     {
     }
 
@@ -78,7 +82,7 @@ public class Colon : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.COLON) return null;
 
-        return new If(token.Lexeme);
+        return new Colon(token);
     }
 
     public override ASTNode? ToAST()

@@ -2,13 +2,13 @@ using Grammar;
 
 public class Term : Production
 {
-    public Term(Token token) : base(token)
+    public Term()
     {
     }
 
     public static Production Parse(Token token)
     {
-        Term term = new Term(token);
+        Term term = new Term();
 
         List<Func<Token, Terminal>> funcs = new List<Func<Token, Terminal>>()
         {
@@ -38,24 +38,24 @@ public class Term : Production
 
 public class Integer : Terminal, IParsableTerminal
 {
-    public Integer(string symbol) : base(symbol) {} 
+    public Integer(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.NUMBER) return null; 
 
-        return new Integer(token.Lexeme);
+        return new Integer(token);
     }
 
     public override ASTNode? ToAST()
     {
-        return new Int(int.Parse(Symbol));
+        return new Int(int.Parse(Token.Lexeme));
     }
 }
 
 public class Variable : Terminal, IParsableTerminal
 {
-    public Variable(string symbol) : base(symbol)
+    public Variable(Token token) : base(token)
     {
     }
 
@@ -63,7 +63,7 @@ public class Variable : Terminal, IParsableTerminal
     {
         if(token.Definition != TokenType.VARIABLE) return null; 
 
-        return new Variable(token.Lexeme);
+        return new Variable(token);
     }
 
     public override ASTNode? ToAST()

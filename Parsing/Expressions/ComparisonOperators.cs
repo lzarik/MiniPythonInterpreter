@@ -1,8 +1,8 @@
 using Grammar;
 
-public class EqualsEquals : Production
+public class IsEqual : Production
 {
-    public EqualsEquals(Token token) : base(token)
+    public IsEqual()
     {
     }
 
@@ -10,7 +10,7 @@ public class EqualsEquals : Production
     {
         if(token.Definition != TokenType.EQUALSEQUALS) return null;
 
-        EqualsEquals equalsEquals = new EqualsEquals(token);
+        IsEqual equalsEquals = new IsEqual();
         equalsEquals.Children.Add(EqualsEqualsSymbol.Parse(token));
 
         return equalsEquals;
@@ -24,13 +24,13 @@ public class EqualsEquals : Production
 
 public class EqualsEqualsSymbol : Terminal, IParsableTerminal
 {
-    public EqualsEqualsSymbol(string symbol) : base(symbol) {} 
+    public EqualsEqualsSymbol(Token token) : base(token) {} 
 
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.EQUALSEQUALS) return null; 
 
-        return new EqualsEqualsSymbol(token.Lexeme);
+        return new EqualsEqualsSymbol(token);
     }
 
     public override ASTNode? ToAST()
