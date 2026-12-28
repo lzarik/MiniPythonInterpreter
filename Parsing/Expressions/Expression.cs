@@ -1,6 +1,6 @@
 using Grammar;
 
-public class Expression : Production
+public class Expression : Production<Expression>, IParsableProduction
 {
     public Expression()
     {
