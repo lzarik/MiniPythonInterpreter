@@ -1,40 +1,39 @@
 using Grammar;
 
-public class Operation : Production
+/*
+    expression ::= disjunction
+    disjunction ::= conjunction ("or" conjunction)*
+    conjunction ::= inversion ("and" inversion)*
+    inversion ::= "not" inversion | comparison
+    comparison ::= sum ((compare_op sum) | epsilon) 
+    sum ::= term (("+" | "-") term)*
+    term ::= factor (("*"|"//"|"%") factor)*
+    factor ::= "-" factor | power
+    power ::= primary ( ("**" factor) | epsilon ) 
+*/
+
+public class Conjunction : Production<Conjunction>, IParsableProduction
 {
-    public Operation()
+    public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-    }
-
-    public static Production Parse(Token token)
-    {
-        Operation operation = new Operation(); 
-
-        List<Func<Token, Production>> funcs = new List<Func<Token, Production>>()
-        {
-          Plus.Parse,
-          Minus.Parse,
-          Multiply.Parse,
-          Divide.Parse,
-          //EqualsEquals.Parse,
-        };
-
-        foreach(Func<Token, Production> function in funcs)
-        {
-            Production result = function.Invoke(token);
-
-            if(result == null) continue;
-
-            operation.Children.Add(result);
-
-            return operation;
-        }
-
-        return null; 
+        throw new NotImplementedException();
     }
 
     public override ASTNode? ToAST()
     {
-        return Children[0].ToAST();
+        throw new NotImplementedException();
+    }
+}
+
+public class Disjunction : Production<Disjunction>, IParsableProduction
+{
+    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    {
+        throw new NotImplementedException();
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
     }
 }

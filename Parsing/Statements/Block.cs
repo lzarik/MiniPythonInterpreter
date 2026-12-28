@@ -1,6 +1,6 @@
 using Grammar;
 
-public class Block : Production
+public class Block : Production<Block>, IParsableProduction
 {
     public Block() {}
 

@@ -1,6 +1,6 @@
 using Grammar;
 
-public class Statement : Production
+public class Statement : Production<Statement>, IParsableProduction
 {
     public Statement() {}
 
@@ -26,7 +26,7 @@ public class Statement : Production
     }
 }
 
-public class SimpleStatement : Production
+public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
 {
     public SimpleStatement()
     {

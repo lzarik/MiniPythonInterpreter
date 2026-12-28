@@ -1,6 +1,6 @@
 using Grammar;
 
-public class IfStatement : Production
+public class IfStatement : Production<IfStatement>, IParsableProduction
 {
     public IfStatement() {}
 

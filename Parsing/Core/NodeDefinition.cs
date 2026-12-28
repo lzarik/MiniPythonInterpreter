@@ -32,6 +32,13 @@ public interface IParsableTerminal
     static abstract Terminal Parse(Token token);
 }
 
+public interface IParsableProduction
+{
+    static abstract Production Parse(ref ReadOnlySpan<Token> tokens);
+}
+
+public abstract class Production<TSelf> : Production where TSelf : Production<TSelf>, IParsableProduction;
+
 public abstract class Production : Node
 {
     public List<Node> Children;
@@ -47,7 +54,7 @@ public abstract class Production : Node
     }
 }
 
-public class Program : Production
+public class Program : Production<Program>, IParsableProduction
 {
     public Program()
     {

@@ -1,13 +1,15 @@
 using Grammar;
 
-public class Term : Production
+public class Term : Production<Term>, IParsableProduction
 {
     public Term()
     {
     }
 
-    public static Production Parse(Token token)
+    public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
+
+        throw new NotImplementedException("Need to fix the implementation for term");
         Term term = new Term();
 
         List<Func<Token, Terminal>> funcs = new List<Func<Token, Terminal>>()
@@ -18,7 +20,7 @@ public class Term : Production
 
         foreach(Func<Token, Terminal> function in funcs)
         {
-            Terminal result = function.Invoke(token);
+            Terminal result = function.Invoke(tokens[0]);
 
             if(result == null) continue;
 

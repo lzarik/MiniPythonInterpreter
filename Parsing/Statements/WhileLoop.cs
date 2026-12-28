@@ -1,6 +1,6 @@
 using Grammar;
 
-public class While : Production
+public class While : Production<While>, IParsableProduction
 {
     public While()
     {
