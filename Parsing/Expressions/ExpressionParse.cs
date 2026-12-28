@@ -27,7 +27,11 @@ public class Atom : Production<Atom>, IParsableProduction
         Atom atom = new Atom(); 
 
         Terminal atomTerminal = TokenTypeToTerminal[tokens[FIRST_TOKEN].Definition].Invoke(tokens[FIRST_TOKEN]);
+
+        if(atomTerminal is null) return null; 
+
         atom.Children.Add(atomTerminal);
+        tokens = tokens.Slice(1); 
 
         return atom; 
     }
@@ -102,12 +106,34 @@ public class Factor : Production<Factor>, IParsableProduction
 
 public class Term : Production<Term>, IParsableProduction
 {
+    private static Dictionary<TokenType, GetTerminal> TokenTypeToTerminal = new Dictionary<TokenType, GetTerminal>()
+    {
+      [TokenType.MULTIPLY] = MultiplySymbol.Parse,
+      [TokenType.DIVIDE] = DivideSymbol.Parse,   
+    };
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
         Term term = new Term();
 
         Production factor = Factor.Parse(ref tokens);
+
         term.Children.Add(factor); 
+
+        while(tokens.Length != 0)
+        {
+            Terminal symbolTerminal = TokenTypeToTerminal!.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, null)?.Invoke(tokens[FIRST_TOKEN])!;
+
+            if(symbolTerminal is null) break; 
+
+            tokens = tokens.Slice(1);
+
+            Production nextFactor = Factor.Parse(ref tokens);
+            
+            if(nextFactor is null) throw new ArgumentException("Error in CST production for a term with 2 factors");
+
+            term.Children.Add(symbolTerminal);
+            term.Children.Add(nextFactor);
+        }
 
         return term; 
     }
@@ -185,14 +211,15 @@ public class Conjunction : Production<Conjunction>, IParsableProduction
     {
         Conjunction conjunction = new Conjunction();
         Production inversion = Inversion.Parse(ref tokens);
+        conjunction.Children.Add(inversion);
+
+        if(tokens.Length == 0) return conjunction;
 
         if(tokens[FIRST_TOKEN].Lexeme == "and")
         {
              // handle the rest of the parse as many times necessary, maybe use a loop instead
             throw new NotImplementedException("You didn't handle the other case for conjunction");
         }
-
-        conjunction.Children.Add(inversion);
 
         return conjunction; 
     }
@@ -210,13 +237,15 @@ public class Disjunction : Production<Disjunction>, IParsableProduction
         Disjunction disjunction = new Disjunction();
         Production conjunction = Conjunction.Parse(ref tokens);
 
+        disjunction.Children.Add(conjunction);
+
+        if(tokens.Length == 0) return disjunction;
+
         if(tokens[FIRST_TOKEN].Lexeme == "or")
         {
             // handle the rest of the parse as many times necessary, maybe use a loop instead
             throw new NotImplementedException("You didn't handle the other case for disjunction");
         }
-
-        disjunction.Children.Add(conjunction);
 
         return disjunction; 
     }
