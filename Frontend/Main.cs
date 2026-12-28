@@ -15,6 +15,6 @@ public class Program
             Console.WriteLine(token);
         }
 
-        //ParseTokens(tokens);
+        ParseTokens(tokens);
     }
 }

@@ -8,7 +8,6 @@ public enum CharacterClass
     EQUALS,
     LETTER,
     WHITESPACE,
-    EXPONENT,
     NEWLINE,
     LPAREN,
     RPAREN,

@@ -9,6 +9,7 @@ public enum TokenType
     WHITESPACE,
     EXPONENT,
     ASSIGN,
+    EQUALSEQUALS,
     NEWLINE,
     INDENT,
     DEDENT,
