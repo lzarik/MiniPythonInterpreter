@@ -9,7 +9,6 @@ public abstract class Node
 {
     public Node() {}
 
-    // Every CST node must say what AST node it becomes (null = dropped, e.g. whitespace).
     public abstract ASTNode? ToAST();
 }
 public abstract class Terminal : Node
@@ -26,7 +25,6 @@ public abstract class Terminal : Node
     }
 }
 
-// Every terminal implements this so the compiler enforces a static Parse method.
 public interface IParsableTerminal
 {
     static abstract Terminal Parse(Token token);
@@ -36,6 +34,7 @@ public abstract class Production : Node
 {
     public Token Token { get; private set; }
     public List<Node> Children;
+    public delegate Production GetNode(ref ReadOnlySpan<Token> tokens);
     public Production(Token token)
     {
         Token = token;
@@ -48,16 +47,26 @@ public abstract class Production : Node
     }
 }
 
-public class Program
+public class Program : Production
 {
-    public List<Production> Children;
-    public Program()
+    public Program(Token token) : base(token) 
     {
-        Children = new List<Production>();
     }
+
+    private static Dictionary<TokenType, GetNode> TokenToMatchingProduction = new Dictionary<TokenType, GetNode>()
+    {
+        [TokenType.DEF] = Function.Parse,
+    };
 
     public static Production Parse(ReadOnlySpan<Token> tokens)
     {
-        return Statement.Parse(ref tokens);
+        GetNode parse = TokenToMatchingProduction.GetValueOrDefault(tokens[0].Definition, Statement.Parse);
+
+        return parse.Invoke(ref tokens);
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
     }
 }
