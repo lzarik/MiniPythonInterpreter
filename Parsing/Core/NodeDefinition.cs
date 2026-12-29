@@ -13,7 +13,7 @@ public abstract class Node
 
     public abstract ASTNode? ToAST();
 }
-public abstract class Terminal : Node
+public class Terminal : Node
 {
     public Token Token { get; private set; }
     public Terminal(Token token)
@@ -25,6 +25,11 @@ public abstract class Terminal : Node
     {
         return $"{GetType().Name}: \"{Token.Lexeme}\"";
     }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
+    }
 }
 
 public interface IParsableTerminal
@@ -34,7 +39,7 @@ public interface IParsableTerminal
 
 public interface IParsableProduction
 {
-    static abstract Production Parse(ref ReadOnlySpan<Token> tokens);
+    static abstract Production Parse(TokenStream tokenStream);
 }
 
 public abstract class Production<TSelf> : Production where TSelf : Production<TSelf>, IParsableProduction;
@@ -42,7 +47,7 @@ public abstract class Production<TSelf> : Production where TSelf : Production<TS
 public abstract class Production : Node
 {
     public List<Node> Children;
-    public delegate Production GetProduction(ref ReadOnlySpan<Token> tokens);
+    public delegate Production GetProduction(TokenStream tokenStream);
     public delegate Terminal GetTerminal(Token token);
     
     public Production()
@@ -67,14 +72,14 @@ public class Program : Production<Program>, IParsableProduction
         [TokenType.DEF] = Function.Parse,
     };
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
         Program program = new Program();
 
-        GetProduction parse = TokenToMatchingProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, Statement.Parse);
-        Production output = parse.Invoke(ref tokens);
-        Terminal eof = EOF.Parse(tokens[FIRST_TOKEN]);
-        tokens = tokens.Slice(1);
+        GetProduction parse = TokenToMatchingProduction.GetValueOrDefault(tokenStream.Peek().Definition, Statement.Parse);
+        Production output = parse.Invoke(tokenStream);
+        Terminal eof = EOF.Parse(tokenStream.Peek());
+        tokenStream.Advance();
 
         program.Children.Add(output);
         program.Children.Add(eof);

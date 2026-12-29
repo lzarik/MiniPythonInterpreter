@@ -1,6 +1,5 @@
 ﻿using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
-using System.Runtime.InteropServices;
 using Grammar;
 using Microsoft.VisualBasic;
 
@@ -28,14 +27,14 @@ public class ConcreteSyntaxTree
 
     public static Program BuildCST(List<Token> tokens)
     {
-        ReadOnlySpan<Token> remaining = CollectionsMarshal.AsSpan(tokens);
+        TokenStream tokenStream = new TokenStream(tokens);
         Program program = new Program();
 
-        while(remaining.Length != 0)
+        while(!tokenStream.Check(TokenType.EOF))
         {
-            Production production = Program.Parse(ref remaining);
+            Production production = Program.Parse(tokenStream);
 
-            if(production == null) throw new ArgumentException($"Could not parse a statement at: {remaining[0]}");
+            if(production == null) throw new ArgumentException($"Could not parse a statement at: {tokenStream.Peek()}");
 
             program.Children.Add(production);
             
