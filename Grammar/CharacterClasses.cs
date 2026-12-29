@@ -7,7 +7,6 @@ public enum CharacterClass
     DIVIDE,
     EQUALS,
     LETTER,
-    WHITESPACE,
     NEWLINE,
     LPAREN,
     RPAREN,

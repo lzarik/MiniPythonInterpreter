@@ -6,7 +6,6 @@ public enum TokenType
     SUBTRACT,
     MULTIPLY,
     DIVIDE,
-    WHITESPACE,
     EXPONENT,
     ASSIGN,
     EQUALSEQUALS,
