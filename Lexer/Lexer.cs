@@ -251,6 +251,12 @@ public class Lexer
             tokens.Add(new Token("", TokenType.DEDENT, input.Length, lineNumber));
         }
 
+        if(tokens[tokens.Count - 1].Definition != TokenType.NEWLINE)
+        {
+            tokens.Add(new Token("\n", TokenType.NEWLINE, 0, lineNumber));
+        }
+        tokens.Add(new Token("EOF", TokenType.EOF, 0, lineNumber));
+
         return tokens;
     }
 }

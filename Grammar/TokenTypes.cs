@@ -19,5 +19,7 @@ public enum TokenType
     IF,
     WHILE,
     DEF,
+    EOF,
     INVALID,
+    
 }

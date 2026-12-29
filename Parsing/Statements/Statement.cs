@@ -12,12 +12,23 @@ public class Statement : Production<Statement>, IParsableProduction
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
+        Statement statement = new Statement();
+
         GetProduction output = TokenToParseMethod.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, SimpleStatement.Parse);
         Production finalProduction = output.Invoke(ref tokens);
 
         if(finalProduction == null) return null;
 
-        return finalProduction;
+        statement.Children.Add(finalProduction); 
+
+        if(finalProduction.GetType().Name == "SimpleStatement")
+        {
+            Terminal terminal = NewLine.Parse(tokens[FIRST_TOKEN]);
+            statement.Children.Add(terminal);
+            tokens = tokens.Slice(1);
+        }
+
+        return statement;
     }
 
     public override ASTNode? ToAST()
@@ -51,13 +62,6 @@ public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
             Production output = parse.Invoke(ref tokens);
 
             if(output == null) continue;
-
-            if(tokens.Length != 0)
-            {
-                Terminal newLine = NewLine.Parse(tokens[0]);
-                simpleStatement.Children.Add(newLine);
-                tokens = tokens.Slice(1);
-            }
 
             simpleStatement.Children.Add(output);
 

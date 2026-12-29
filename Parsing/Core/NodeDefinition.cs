@@ -69,9 +69,39 @@ public class Program : Production<Program>, IParsableProduction
 
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        GetProduction parse = TokenToMatchingProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, Statement.Parse);
+        Program program = new Program();
 
-        return parse.Invoke(ref tokens);
+        GetProduction parse = TokenToMatchingProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, Statement.Parse);
+        Production output = parse.Invoke(ref tokens);
+        Terminal eof = EOF.Parse(tokens[FIRST_TOKEN]);
+        tokens = tokens.Slice(1);
+
+        program.Children.Add(output);
+        program.Children.Add(eof);
+
+
+        return program;
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public class EOF : Terminal, IParsableTerminal
+{
+    public EOF(Token token) : base(token)
+    {
+    }
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.DEF) return null;
+
+        EOF eof = new EOF(token);
+
+        return eof; 
     }
 
     public override ASTNode? ToAST()
