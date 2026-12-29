@@ -121,11 +121,15 @@ public class Term : Production<Term>, IParsableProduction
 
         while(tokens.Length != 0)
         {
+            while(tokens[FIRST_TOKEN].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1); 
+
             Terminal symbolTerminal = TokenTypeToTerminal!.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, null)?.Invoke(tokens[FIRST_TOKEN])!;
 
             if(symbolTerminal is null) break; 
 
             tokens = tokens.Slice(1);
+
+            while(tokens[FIRST_TOKEN].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1); 
 
             Production nextFactor = Factor.Parse(ref tokens);
             

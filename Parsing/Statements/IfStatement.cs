@@ -4,46 +4,43 @@ public class IfStatement : Production<IfStatement>, IParsableProduction
 {
     public IfStatement() {}
 
+    private static Dictionary<TokenType, GetTerminal> TokenTypeToProduction = new Dictionary<TokenType, GetTerminal>()
+    {
+        [TokenType.IF] = If.Parse,  
+    };
+
     public static Production Parse(ref ReadOnlySpan<Token> tokens)
     {
-        ReadOnlySpan<Token> rest = tokens;
         IfStatement ifStatement = new IfStatement(); 
+        Terminal keywordTerminal = TokenTypeToProduction.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, null).Invoke(tokens[FIRST_TOKEN]);
 
-        while(!tokens.IsEmpty && tokens[0].Definition != TokenType.COLON)
+        if(keywordTerminal == null) return null;
+
+        tokens = tokens.Slice(1);
+        
+        // need to add the else in here, handled a little bit differently
+
+        while(!tokens.IsEmpty && tokens[FIRST_TOKEN].Definition != TokenType.COLON)
         {
-            
+            while(tokens[FIRST_TOKEN].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1); 
+
+            Production expression = Expression.Parse(ref tokens); 
+
+            if(expression is null) return null; // need to fill this in with an error message instead
+
+            ifStatement.Children.Add(expression);
         }
 
-        
+        Terminal colon = Colon.Parse(tokens[FIRST_TOKEN]);
 
-        Terminal ifTerminal = If.Parse(rest[0]);
-
-        if(ifTerminal == null) return null;
-
-        rest = rest.Slice(1);
-
-        while(!rest.IsEmpty && rest[0].Definition == TokenType.WHITESPACE) rest = rest.Slice(1);
-
-        Production expression = Expression.Parse(ref rest);
-
-        if(expression == null) return null;
-
-        Terminal? colon = rest.IsEmpty ? null : Colon.Parse(rest[0]);
-
-        if(colon == null) return null;
-
-        rest = rest.Slice(1);
-
-        Production block = Block.Parse(ref rest);
-
-        if(block == null) return null;
-
-        ifStatement.Children.Add(ifTerminal);
-        ifStatement.Children.Add(expression);
+        if(colon is null) throw new ArgumentException($"SyntaxError: Expected 'colon' found {tokens[FIRST_TOKEN].Definition}");
+    
+        tokens = tokens.Slice(1);
         ifStatement.Children.Add(colon);
+
+        Production block = Block.Parse(ref tokens);
         ifStatement.Children.Add(block);
 
-        tokens = rest;
         return ifStatement;
     }
 

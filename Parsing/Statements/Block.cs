@@ -8,27 +8,33 @@ public class Block : Production<Block>, IParsableProduction
     {
         if(tokens.IsEmpty) return null;
 
-        ReadOnlySpan<Token> rest = tokens; // working copy: tokens only moves when we succeed
-
         Block block = new Block();
         
-        Terminal newLine = NewLine.Parse(rest[0]);
+        Terminal newLine = NewLine.Parse(tokens[FIRST_TOKEN]);
 
         if(newLine == null) return null;
 
-        rest = rest.Slice(1);
+        tokens = tokens.Slice(1);
 
-        Terminal? indent = rest.IsEmpty ? null : NewLine.Parse(rest[0]);
+        Terminal? indent = tokens.IsEmpty ? null : Indent.Parse(tokens[FIRST_TOKEN]);
 
         if(indent == null) return null;
 
-        rest = rest.Slice(1);
+        tokens = tokens.Slice(1);
 
-        Production assignment = Assignment.Parse(ref rest);
+        while(!tokens.IsEmpty && tokens[FIRST_TOKEN].Definition is not TokenType.DEDENT)
+        {
+            while(tokens[FIRST_TOKEN].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1);
 
-        if(assignment == null) return null;
+            Production statement = Statement.Parse(ref tokens);
+            block.Children.Add(statement);
+        }
 
-        tokens = rest;
+        Terminal dedent = Dedent.Parse(tokens[FIRST_TOKEN]);
+
+        block.Children.Add(dedent);
+        tokens = tokens.Slice(1);
+        
         return block;
     }
 
@@ -47,6 +53,44 @@ public class NewLine : Terminal, IParsableTerminal
     public static Terminal Parse(Token token)
     {
         if(token.Definition != TokenType.NEWLINE) return null;
+
+        return new NewLine(token);
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public class Indent : Terminal, IParsableTerminal
+{
+    public Indent(Token token) : base(token)
+    {
+    }
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.INDENT) return null;
+
+        return new NewLine(token);
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public class Dedent : Terminal, IParsableTerminal
+{
+    public Dedent(Token token) : base(token)
+    {
+    }
+
+    public static Terminal Parse(Token token)
+    {
+        if(token.Definition != TokenType.DEDENT) return null;
 
         return new NewLine(token);
     }
