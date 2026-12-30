@@ -9,7 +9,7 @@ public class ParseException : Exception
 
 public class TokenStream
 {
-    private int current;
+    private int current = 0;
     private List<Token> tokens;
 
     public TokenStream(List<Token> tokens) => this.tokens = tokens;
