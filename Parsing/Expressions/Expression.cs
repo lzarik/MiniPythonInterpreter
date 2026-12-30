@@ -15,11 +15,11 @@ public class Expression : Production<Expression>, IParsableProduction
         [TokenType.DIVIDE] = 20,
     };
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
         Expression expression = new Expression();
 
-        Production disjunction = Disjunction.Parse(ref tokens);
+        Production disjunction = Disjunction.Parse(tokenStream);
         expression.Children.Add(disjunction);
 
         return expression;
