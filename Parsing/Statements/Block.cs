@@ -4,37 +4,13 @@ public class Block : Production<Block>, IParsableProduction
 {
     public Block() {}
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
-        if(tokens.IsEmpty) return null;
-
         Block block = new Block();
         
-        Terminal newLine = NewLine.Parse(tokens[FIRST_TOKEN]);
-
-        if(newLine == null) return null;
-
-        tokens = tokens.Slice(1);
-
-        Terminal? indent = tokens.IsEmpty ? null : Indent.Parse(tokens[FIRST_TOKEN]);
-
-        if(indent == null) return null;
-
-        tokens = tokens.Slice(1);
-
-        while(!tokens.IsEmpty && tokens[FIRST_TOKEN].Definition is not TokenType.DEDENT)
-        {
-            while(tokens[FIRST_TOKEN].Definition == TokenType.WHITESPACE) tokens = tokens.Slice(1);
-
-            Production statement = Statement.Parse(ref tokens);
-            block.Children.Add(statement);
-        }
-
-        Terminal dedent = Dedent.Parse(tokens[FIRST_TOKEN]);
-
-        block.Children.Add(dedent);
-        tokens = tokens.Slice(1);
         
+        
+
         return block;
     }
 
@@ -109,7 +85,7 @@ public class Whitespace : Terminal, IParsableTerminal
 
     public static Terminal Parse(Token token)
     {
-        if(token.Definition != TokenType.WHITESPACE) return null;
+        //if(token.Definition != TokenType.WHITESPACE) return null;
 
         return new Whitespace(token);
     }

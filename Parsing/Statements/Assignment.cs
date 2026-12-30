@@ -4,30 +4,28 @@ public class Assignment : Production<Assignment>, IParsableProduction
 {
     public Assignment() {}
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
-        if(tokens.IsEmpty) return null;
-
-        ReadOnlySpan<Token> rest = tokens; // working copy: tokens only moves when we succeed
+        if(tokenStream.Check(TokenType.EOF)) return null;
 
         Assignment assignment = new Assignment();
-        Terminal variableName = Variable.Parse(rest[0]);
+        Terminal variableName = Variable.Parse(tokenStream.Peek());
 
         if(variableName == null) return null;
 
-        rest = rest.Slice(1);
+        tokenStream.Advance();
 
-        while(!rest.IsEmpty && rest[0].Definition == TokenType.WHITESPACE) rest = rest.Slice(1);
+        //while(!tokenStream.Check(TokenType.EOF) && tokenStream.Check(TokenType.WHITESPACE)) tokenStream.Advance();
 
-        Terminal? equals = rest.IsEmpty ? null : AssignSymbol.Parse(rest[0]);
+        Terminal? equals = tokenStream.Check(TokenType.EOF) ? null : AssignSymbol.Parse(tokenStream.Peek());
 
         if(equals == null) return null;
 
-        rest = rest.Slice(1);
+        tokenStream.Advance();
 
-        while(!rest.IsEmpty && rest[0].Definition == TokenType.WHITESPACE) rest = rest.Slice(1);
+        //while(!tokenStream.Check(TokenType.EOF) && tokenStream.Check(TokenType.WHITESPACE)) tokenStream.Advance();
 
-        Production value = Expression.Parse(ref rest);
+        Production value = Expression.Parse(tokenStream);
 
         if(value == null) return null;
 
@@ -35,7 +33,6 @@ public class Assignment : Production<Assignment>, IParsableProduction
         assignment.Children.Add(equals);
         assignment.Children.Add(value);
 
-        tokens = rest;
         return assignment;
     }
 

@@ -4,9 +4,9 @@ public class Function : Production<Function>, IParsableProduction
 {
     public Function() {}
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
-        if(tokens.IsEmpty) return null;
+        if(tokenStream.Check(TokenType.EOF)) return null;
 
         throw new NotImplementedException("You still need to implement functions");
         Function function = new Function();

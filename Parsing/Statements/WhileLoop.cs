@@ -6,7 +6,7 @@ public class While : Production<While>, IParsableProduction
     {
     }
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
         While whileProduction = new While();
 

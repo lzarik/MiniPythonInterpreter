@@ -10,12 +10,12 @@ public class Statement : Production<Statement>, IParsableProduction
         [TokenType.WHILE] = While.Parse,
     };
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
         Statement statement = new Statement();
 
-        GetProduction output = TokenToParseMethod.GetValueOrDefault(tokens[FIRST_TOKEN].Definition, SimpleStatement.Parse);
-        Production finalProduction = output.Invoke(ref tokens);
+        GetProduction output = TokenToParseMethod.GetValueOrDefault(tokenStream.Peek().Definition, SimpleStatement.Parse);
+        Production finalProduction = output.Invoke(tokenStream);
 
         if(finalProduction == null) return null;
 
@@ -23,9 +23,9 @@ public class Statement : Production<Statement>, IParsableProduction
 
         if(finalProduction.GetType().Name == "SimpleStatement")
         {
-            Terminal terminal = NewLine.Parse(tokens[FIRST_TOKEN]);
+            Terminal terminal = NewLine.Parse(tokenStream.Peek());
             statement.Children.Add(terminal);
-            tokens = tokens.Slice(1);
+            tokenStream.Advance();
         }
 
         return statement;
@@ -43,9 +43,9 @@ public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
     {
     }
 
-    public static Production Parse(ref ReadOnlySpan<Token> tokens)
+    public static Production Parse(TokenStream tokenStream)
     {
-        if(tokens.IsEmpty) return null;
+        if(tokenStream.Check(TokenType.EOF)) return null;
 
         SimpleStatement simpleStatement = new SimpleStatement();
 
@@ -59,7 +59,7 @@ public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
 
         foreach(GetProduction parse in tryParses)
         {
-            Production output = parse.Invoke(ref tokens);
+            Production output = parse.Invoke(tokenStream);
 
             if(output == null) continue;
 
