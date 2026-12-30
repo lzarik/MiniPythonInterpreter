@@ -37,7 +37,6 @@ public class Lexer
     {
         [(States.START, CharacterClass.DIGIT)] = States.NUMBER,
         [(States.START, CharacterClass.LETTER)] = States.LETTER,
-        [(States.START, CharacterClass.WHITESPACE)] = States.WHITESPACE,
         [(States.START, CharacterClass.PLUS)] = States.PLUS,
         [(States.START, CharacterClass.NEGATIVE)] = States.DASH,
         [(States.START, CharacterClass.MULTIPLY)] = States.STAR,
@@ -55,20 +54,12 @@ public class Lexer
         [(States.LETTER, CharacterClass.DIGIT)] = States.LETTER,
         [(States.LETTER, CharacterClass.LETTER)] = States.LETTER,
 
-        [(States.WHITESPACE, CharacterClass.WHITESPACE)] = States.WHITESPACE,
-
         [(States.STAR, CharacterClass.MULTIPLY)] = States.STARSTAR,
 
         [(States.EQUALS, CharacterClass.EQUALS)] = States.EQUALSEQUALS,
 
         // Consecutive newline characters ("\r\n", blank lines) collapse into one NEWLINE token.
         [(States.NEWLINE, CharacterClass.NEWLINE)] = States.NEWLINE,
-
-        // At the start of a line only whitespace is consumed. Anything else goes DEAD right away,
-        // which means "indentation width 0", and the next pass lexes it from START as usual.
-        [(States.LINE_START, CharacterClass.WHITESPACE)] = States.INDENTATION,
-
-        [(States.INDENTATION, CharacterClass.WHITESPACE)] = States.INDENTATION,
     };
 
     private static Dictionary<States, TokenType> AcceptingStates = new Dictionary<States, TokenType>()
@@ -82,7 +73,6 @@ public class Lexer
         [States.STARSTAR] = TokenType.EXPONENT,
         [States.EQUALS] = TokenType.ASSIGN,
         [States.EQUALSEQUALS] = TokenType.EQUALSEQUALS,
-        [States.WHITESPACE] = TokenType.WHITESPACE,
         [States.NEWLINE] = TokenType.NEWLINE,
         [States.LPAREN] = TokenType.LPAREN,
         [States.RPAREN] = TokenType.RPAREN,
@@ -140,9 +130,8 @@ public class Lexer
                 return CharacterClass.EQUALS;
             }
             case ' ':
-            case '\t':
             {
-                return CharacterClass.WHITESPACE;
+                return CharacterClass.INVALID;
             }
             case '\r':
             case '\n':
@@ -158,19 +147,19 @@ public class Lexer
         if(width > indentStack.Peek())
         {
             indentStack.Push(width);
-            tokens.Add(new Token("", TokenType.INDENT, position, lineNumber));
+            tokens.Add(new Token("", TokenType.INDENT, position, lineNumber, new List<Trivia>()));
             return;
         }
 
         while(width < indentStack.Peek())
         {
             indentStack.Pop();
-            tokens.Add(new Token("", TokenType.DEDENT, position, lineNumber));
+            tokens.Add(new Token("", TokenType.DEDENT, position, lineNumber, new List<Trivia>()));
         }
 
         if(width != indentStack.Peek())
         {
-            tokens.Add(new Token("", TokenType.INVALID, position, lineNumber, "Dedent does not match any outer indentation level"));
+            tokens.Add(new Token("", TokenType.INVALID, position, lineNumber, new List<Trivia>(), "Dedent does not match any outer indentation level"));
         }
     }
 
@@ -184,6 +173,8 @@ public class Lexer
         indentStack.Push(0);
         bool atLineStart = true;
 
+        List<Trivia> pendingTrivia = new List<Trivia>();    
+
         for(int i = 0; i < input.Length;)
         {
             StringBuilder runningTokenSymbol = new StringBuilder();
@@ -192,17 +183,13 @@ public class Lexer
             States nextState = currentState; 
             CharacterClass charClass = CharacterClass.INVALID;
 
-            int runningCount = 0; 
+            int runningCount = 0;
+            
 
             while(nextState != States.DEAD && nextState != States.UNRECOGNIZED && i + runningCount < input.Length)
             {
                 charClass = GetCharacterClass(input[i + runningCount]);
                 if(!Transitions.TryGetValue((currentState, charClass), out nextState)) nextState = States.DEAD;
-
-                if(currentState == States.START)
-                {
-                    
-                }
                 
                 if(nextState == States.UNRECOGNIZED || nextState == States.DEAD) break; 
                 
@@ -212,14 +199,30 @@ public class Lexer
                 
             }
 
+            bool wasWhitespaceDetected = false;
+
+            while(i != input.Length && input[i] == ' ')
+            {
+                pendingTrivia.Add(new Trivia(TriviaKind.Whitespace, input[i]));
+                i++;
+                wasWhitespaceDetected = true;
+            } 
+
+            if(wasWhitespaceDetected) continue; 
+
             if(atLineStart)
             {
                 atLineStart = false;
 
-                bool blankLine = i + runningCount >= input.Length
-                    || GetCharacterClass(input[i + runningCount]) == CharacterClass.NEWLINE;
+                bool blankLine = i + runningCount >= input.Length || GetCharacterClass(input[i + runningCount]) == CharacterClass.NEWLINE;
 
                 if(!blankLine) HandleIndentation(runningCount, indentStack, tokens, i, lineNumber);
+
+                else
+                {
+                    pendingTrivia.Add(new Trivia(TriviaKind.Blank, input[i]));
+                    i++;
+                }
 
                 i += runningCount;
                 continue;
@@ -227,12 +230,9 @@ public class Lexer
 
             string capturedString = runningTokenSymbol.ToString();
 
-            if(currentState == States.LETTER && Keywords.TryGetValue(capturedString, out States keywordState))
-            {
-                currentState = keywordState;
-            }
+            if(currentState == States.LETTER && Keywords.TryGetValue(capturedString, out States keywordState)) currentState = keywordState;
 
-            Token token = new Token(capturedString, nextState == States.UNRECOGNIZED ? TokenType.INVALID : AcceptingStates[currentState], i, lineNumber);
+            Token token = new Token(capturedString, nextState == States.UNRECOGNIZED ? TokenType.INVALID : AcceptingStates[currentState], i, lineNumber, pendingTrivia);
 
             tokens.Add(token);
 
@@ -243,20 +243,22 @@ public class Lexer
             }
 
             i += runningCount;
+
+            pendingTrivia = new List<Trivia>();
         }
 
-        if(tokens[tokens.Count - 1].Definition != TokenType.NEWLINE)
+        if(tokens.Count != 0 && tokens[tokens.Count - 1].Definition != TokenType.NEWLINE)
         {
-            tokens.Add(new Token("\n", TokenType.NEWLINE, 0, lineNumber));
+            tokens.Add(new Token("\n", TokenType.NEWLINE, 0, lineNumber, pendingTrivia));
         }
         
         while(indentStack.Peek() > 0)
         {
             indentStack.Pop();
-            tokens.Add(new Token("", TokenType.DEDENT, input.Length, lineNumber));
+            tokens.Add(new Token("", TokenType.DEDENT, input.Length, lineNumber, pendingTrivia));
         }
 
-        tokens.Add(new Token("EOF", TokenType.EOF, 0, lineNumber));
+        tokens.Add(new Token("EOF", TokenType.EOF, 0, lineNumber, pendingTrivia));
 
         return tokens;
     }
