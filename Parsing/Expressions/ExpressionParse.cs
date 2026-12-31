@@ -21,9 +21,21 @@ public class Atom : Production<Atom>, IParsableProduction
     {
         Atom atom = new Atom(); 
 
-        Terminal atomTerminal = tokenStream.Expect(tokenStream.Peek().Definition, "to finish the statement in atom");
+        TokenType currentTokenType = tokenStream.Peek().Definition; 
 
-        atom.Children.Add(atomTerminal);
+        if(currentTokenType == TokenType.NUMBER)
+        {
+            atom.Children.Add(Int.Parse(tokenStream));
+        }
+        else if(currentTokenType == TokenType.VARIABLE)
+        {
+            atom.Children.Add(Variable.Parse(tokenStream));
+        }
+        else
+        {
+            Terminal atomTerminal = tokenStream.Expect(tokenStream.Peek().Definition, "to finish the statement in atom");
+            atom.Children.Add(atomTerminal);
+        }
 
         return atom; 
     }
