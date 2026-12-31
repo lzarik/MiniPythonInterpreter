@@ -9,29 +9,13 @@ public class Assignment : Production<Assignment>, IParsableProduction
         if(tokenStream.Check(TokenType.EOF)) return null;
 
         Assignment assignment = new Assignment();
-        Terminal variableName = Variable.Parse(tokenStream.Peek());
-
-        if(variableName == null) return null;
-
-        tokenStream.Advance();
-
-        //while(!tokenStream.Check(TokenType.EOF) && tokenStream.Check(TokenType.WHITESPACE)) tokenStream.Advance();
-
-        Terminal? equals = tokenStream.Check(TokenType.EOF) ? null : AssignSymbol.Parse(tokenStream.Peek());
-
-        if(equals == null) return null;
-
-        tokenStream.Advance();
-
-        //while(!tokenStream.Check(TokenType.EOF) && tokenStream.Check(TokenType.WHITESPACE)) tokenStream.Advance();
-
-        Production value = Expression.Parse(tokenStream);
-
-        if(value == null) return null;
+        Terminal variableName = tokenStream.Expect(TokenType.VARIABLE, "to initialize a new variable");
+        Terminal equals = tokenStream.Expect(TokenType.ASSIGN, "to assign a value");
+        Production expression = Expression.Parse(tokenStream);
 
         assignment.Children.Add(variableName);
         assignment.Children.Add(equals);
-        assignment.Children.Add(value);
+        assignment.Children.Add(expression);
 
         return assignment;
     }

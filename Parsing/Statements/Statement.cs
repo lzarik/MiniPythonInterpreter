@@ -43,31 +43,22 @@ public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
     {
     }
 
+    private static Dictionary<TokenType, GetProduction> TokenTypeToProduction = new Dictionary<TokenType, GetProduction>()
+    {
+        [TokenType.NUMBER] = Expression.Parse,
+        [TokenType.VARIABLE] = Assignment.Parse,
+    };
+
     public static Production Parse(TokenStream tokenStream)
     {
         if(tokenStream.Check(TokenType.EOF)) return null;
 
         SimpleStatement simpleStatement = new SimpleStatement();
 
-        GetProduction getNode = Expression.Parse;
+        Production simpleStatementChild = TokenTypeToProduction[tokenStream.Peek().Definition].Invoke(tokenStream);
+        simpleStatement.Children.Add(simpleStatementChild);
 
-        List<GetProduction> tryParses = new List<GetProduction>()
-        {
-            Expression.Parse,  
-            Assignment.Parse,
-        };
-
-        foreach(GetProduction parse in tryParses)
-        {
-            Production output = parse.Invoke(tokenStream);
-
-            if(output == null) continue;
-
-            simpleStatement.Children.Add(output);
-
-            return simpleStatement;
-        }
-        return null;
+        return simpleStatement;
     }
 
     public override ASTNode? ToAST()
