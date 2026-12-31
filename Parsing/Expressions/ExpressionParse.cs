@@ -148,6 +148,23 @@ public class Term : Production<Term>, IParsableProduction
     }
 }
 
+public class CompareOp : Production<CompareOp>, IParsableProduction
+{
+    public static Production Parse(TokenStream tokenStream)
+    {
+        CompareOp compareOp = new CompareOp();
+
+        compareOp.Children.Add(tokenStream.Expect(tokenStream.Peek().Definition, "for a valid comparison operator"));
+
+        return compareOp; 
+    }
+
+    public override ASTNode? ToAST()
+    {
+        throw new NotImplementedException();
+    }
+}
+
 public class Sum : Production<Sum>, IParsableProduction
 {
     private Dictionary<TokenType, GetTerminal> TokenTypeToProduction = new Dictionary<TokenType, GetTerminal>()
@@ -188,6 +205,11 @@ public class Comparison : Production<Comparison>, IParsableProduction
 
         Production sum = Sum.Parse(tokenStream);
         comparison.Children.Add(sum);
+
+        if(!(tokenStream.Peek().Definition == TokenType.EQUALSEQUALS)) return comparison; 
+
+        comparison.Children.Add(CompareOp.Parse(tokenStream));
+        comparison.Children.Add(Sum.Parse(tokenStream));
 
         return comparison;
     }
