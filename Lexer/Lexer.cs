@@ -177,55 +177,59 @@ public class Lexer
 
         for(int i = 0; i < input.Length;)
         {
-            StringBuilder runningTokenSymbol = new StringBuilder();
-
-            States currentState = atLineStart ? States.LINE_START : States.START;
-            States nextState = currentState; 
-            CharacterClass charClass = CharacterClass.INVALID;
-
-            int runningCount = 0;
-            
-
-            while(nextState != States.DEAD && nextState != States.UNRECOGNIZED && i + runningCount < input.Length)
-            {
-                charClass = GetCharacterClass(input[i + runningCount]);
-                if(!Transitions.TryGetValue((currentState, charClass), out nextState)) nextState = States.DEAD;
-                
-                if(nextState == States.UNRECOGNIZED || nextState == States.DEAD) break; 
-                
-                currentState = nextState; 
-                runningTokenSymbol.Append(input[i + runningCount]);
-                runningCount++;
-                
-            }
-
-            bool wasWhitespaceDetected = false;
-
-            while(i != input.Length && input[i] == ' ')
-            {
-                pendingTrivia.Add(new Trivia(TriviaKind.Whitespace, input[i]));
-                i++;
-                wasWhitespaceDetected = true;
-            } 
-
-            if(wasWhitespaceDetected) continue; 
-
             if(atLineStart)
             {
-                atLineStart = false;
+                int width = 0;
 
-                bool blankLine = i + runningCount >= input.Length || GetCharacterClass(input[i + runningCount]) == CharacterClass.NEWLINE;
-
-                if(!blankLine) HandleIndentation(runningCount, indentStack, tokens, i, lineNumber);
-
-                else
+                while(i < input.Length && input[i] == ' ')
                 {
-                    pendingTrivia.Add(new Trivia(TriviaKind.Blank, input[i]));
+                    pendingTrivia.Add(new Trivia(TriviaKind.Whitespace, input[i]));
+                    width++;
                     i++;
                 }
 
-                i += runningCount;
+                if(i >= input.Length) break;
+
+                if(GetCharacterClass(input[i]) == CharacterClass.NEWLINE)
+                {
+                    pendingTrivia.Add(new Trivia(TriviaKind.Blank, input[i]));
+                    if(input[i] == '\n') lineNumber++;
+                    i++;
+                    continue;
+                }
+
+                HandleIndentation(width, indentStack, tokens, i, lineNumber);
+                atLineStart = false;
+            }
+
+            if(input[i] == ' ')
+            {
+                pendingTrivia.Add(new Trivia(TriviaKind.Whitespace, input[i]));
+                i++;
                 continue;
+            }
+
+            StringBuilder runningTokenSymbol = new StringBuilder();
+            States currentState = States.START;
+            States nextState = currentState;
+            int runningCount = 0;
+
+            while(i + runningCount < input.Length)
+            {
+                CharacterClass charClass = GetCharacterClass(input[i + runningCount]);
+                if(!Transitions.TryGetValue((currentState, charClass), out nextState)) nextState = States.DEAD;
+
+                if(nextState == States.UNRECOGNIZED || nextState == States.DEAD) break;
+
+                currentState = nextState;
+                runningTokenSymbol.Append(input[i + runningCount]);
+                runningCount++;
+            }
+
+            if(runningCount == 0)
+            {
+                runningTokenSymbol.Append(input[i]);
+                runningCount++;
             }
 
             string capturedString = runningTokenSymbol.ToString();
