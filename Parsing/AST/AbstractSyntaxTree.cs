@@ -31,7 +31,6 @@ public class AbstractSyntaxTree
         {
             PrintTree(node);
         }
-
         
         return astNodes;
     }

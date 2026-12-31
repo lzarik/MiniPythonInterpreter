@@ -1,17 +1,15 @@
 using Grammar;
 
-public class IsEqual : Production
+public class IsEqual : Production<IsEqual>, IParsableProduction
 {
     public IsEqual()
     {
     }
 
-    public static Production Parse(Token token)
+    public static Production Parse(TokenStream tokenStream)
     {
-        if(token.Definition != TokenType.EQUALSEQUALS) return null;
-
         IsEqual equalsEquals = new IsEqual();
-        equalsEquals.Children.Add(EqualsEqualsSymbol.Parse(token));
+        equalsEquals.Children.Add(tokenStream.Expect(TokenType.EQUALSEQUALS, "to make an equality comparison"));
 
         return equalsEquals;
     }
@@ -19,22 +17,5 @@ public class IsEqual : Production
     public override ASTNode? ToAST()
     {
         return Children[0].ToAST();
-    }
-}
-
-public class EqualsEqualsSymbol : Terminal, IParsableTerminal
-{
-    public EqualsEqualsSymbol(Token token) : base(token) {} 
-
-    public static Terminal Parse(Token token)
-    {
-        if(token.Definition != TokenType.EQUALSEQUALS) return null; 
-
-        return new EqualsEqualsSymbol(token);
-    }
-
-    public override ASTNode? ToAST()
-    {
-        throw new NotImplementedException();
     }
 }

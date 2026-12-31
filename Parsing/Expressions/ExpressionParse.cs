@@ -17,21 +17,13 @@ using Grammar;
 
 public class Atom : Production<Atom>, IParsableProduction
 {
-    private static Dictionary<TokenType, GetTerminal> TokenTypeToTerminal = new Dictionary<TokenType, GetTerminal>()
-    {
-      [TokenType.VARIABLE] = Variable.Parse, 
-      [TokenType.NUMBER] = Integer.Parse, 
-    };
     public static Production Parse(TokenStream tokenStream)
     {
         Atom atom = new Atom(); 
 
-        Terminal atomTerminal = TokenTypeToTerminal[tokenStream.Peek().Definition].Invoke(tokenStream.Peek());
-
-        if(atomTerminal is null) return null; 
+        Terminal atomTerminal = tokenStream.Expect(tokenStream.Peek().Definition, "to finish the statement in atom");
 
         atom.Children.Add(atomTerminal);
-        tokenStream.Advance(); 
 
         return atom; 
     }
@@ -106,11 +98,6 @@ public class Factor : Production<Factor>, IParsableProduction
 
 public class Term : Production<Term>, IParsableProduction
 {
-    private static Dictionary<TokenType, GetTerminal> TokenTypeToTerminal = new Dictionary<TokenType, GetTerminal>()
-    {
-      [TokenType.MULTIPLY] = MultiplySymbol.Parse,
-      [TokenType.DIVIDE] = DivideSymbol.Parse,   
-    };
     public static Production Parse(TokenStream tokenStream)
     {
         Term term = new Term();
@@ -121,15 +108,10 @@ public class Term : Production<Term>, IParsableProduction
 
         while(!tokenStream.Check(TokenType.EOF))
         {
-            //while(tokenStream.Check(TokenType.WHITESPACE)) tokenStream.Advance(); 
+            TokenType tokenType = tokenStream.Peek().Definition;
+            if(tokenType != TokenType.MULTIPLY && tokenType != TokenType.DIVIDE) break;
 
-            Terminal symbolTerminal = TokenTypeToTerminal!.GetValueOrDefault(tokenStream.Peek().Definition, null)?.Invoke(tokenStream.Peek())!;
-
-            if(symbolTerminal is null) break; 
-
-            tokenStream.Advance();
-
-            //while(tokenStream.Check(TokenType.WHITESPACE)) tokenStream.Advance(); 
+            Terminal symbolTerminal = tokenStream.Expect(tokenType, "to make an expression"); 
 
             Production nextFactor = Factor.Parse(tokenStream);
             
@@ -167,11 +149,6 @@ public class CompareOp : Production<CompareOp>, IParsableProduction
 
 public class Sum : Production<Sum>, IParsableProduction
 {
-    private Dictionary<TokenType, GetTerminal> TokenTypeToProduction = new Dictionary<TokenType, GetTerminal>()
-    {
-        [TokenType.ADD] = PlusSymbol.Parse,
-        [TokenType.SUBTRACT] = MinusSymbol.Parse, 
-    };
     public static Production Parse(TokenStream tokenStream)
     {
         Sum sum = new Sum();

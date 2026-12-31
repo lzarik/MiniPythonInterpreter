@@ -22,23 +22,20 @@ public class Assignment : Production<Assignment>, IParsableProduction
 
     public override ASTNode? ToAST()
     {
-        throw new NotImplementedException();
+        List<ASTNode> assignmentChildren = new List<ASTNode>(); 
+
+        assignmentChildren.Add(this.Children[0].ToAST());
+        assignmentChildren.Add(this.Children[2].ToAST());
+        AssignmentAST assignmentAST = new AssignmentAST(assignmentChildren);
+
+        return assignmentAST; 
     }
 }
 
-public class AssignSymbol : Terminal, IParsableTerminal
+public class AssignmentAST : ASTProduction
 {
-    public AssignSymbol(Token token) : base(token) {} 
-
-    public static Terminal Parse(Token token)
+    public AssignmentAST(List<ASTNode> children)
     {
-        if(token.Definition != TokenType.ASSIGN) return null; 
-
-        return new AssignSymbol(token);
-    }
-
-    public override ASTNode? ToAST()
-    {
-        throw new NotImplementedException();
+        this.Children = children; 
     }
 }

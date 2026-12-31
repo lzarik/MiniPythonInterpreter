@@ -32,11 +32,6 @@ public class Terminal : Node
     }
 }
 
-public interface IParsableTerminal
-{
-    static abstract Terminal Parse(Token token);
-}
-
 public interface IParsableProduction
 {
     static abstract Production Parse(TokenStream tokenStream);
@@ -93,27 +88,22 @@ public class Program : Production<Program>, IParsableProduction
 
     public override ASTNode? ToAST()
     {
-        throw new NotImplementedException();
+        List<ASTNode> programChildren = new List<ASTNode>(); 
+
+        foreach(Production production in Children)
+        {
+            ASTNode astNode = production.ToAST();
+            programChildren.Add(astNode);
+        }
+
+        return new ProgramAST(programChildren); 
     }
 }
 
-public class EOF : Terminal, IParsableTerminal
+public class ProgramAST : ASTProduction
 {
-    public EOF(Token token) : base(token)
+    public ProgramAST(List<ASTNode> children)
     {
-    }
-
-    public static Terminal Parse(Token token)
-    {
-        if(token.Definition != TokenType.DEF) return null;
-
-        EOF eof = new EOF(token);
-
-        return eof; 
-    }
-
-    public override ASTNode? ToAST()
-    {
-        throw new NotImplementedException();
+        this.Children = children; 
     }
 }

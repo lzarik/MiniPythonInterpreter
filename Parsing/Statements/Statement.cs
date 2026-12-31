@@ -23,9 +23,8 @@ public class Statement : Production<Statement>, IParsableProduction
 
         if(finalProduction.GetType().Name == "SimpleStatement")
         {
-            Terminal terminal = NewLine.Parse(tokenStream.Peek());
+            Terminal terminal = tokenStream.Expect(TokenType.NEWLINE, "to end a simple statement");
             statement.Children.Add(terminal);
-            tokenStream.Advance();
         }
 
         return statement;
@@ -33,8 +32,25 @@ public class Statement : Production<Statement>, IParsableProduction
 
     public override ASTNode? ToAST()
     {
-        return Children[0].ToAST();
+        List<ASTNode> astChildren = new List<ASTNode>();
+
+        foreach(Node child in Children)
+        {
+            if(child is Terminal terminalChild)
+            {
+                if(terminalChild.Token.Definition == TokenType.NEWLINE) continue; 
+            }
+
+            astChildren.Add(child.ToAST());
+
+        }
+        return new ASTStatement(astChildren);
     }
+}
+
+public class ASTStatement : ASTProduction
+{
+    public ASTStatement(List<ASTNode> children) => this.Children = children; 
 }
 
 public class SimpleStatement : Production<SimpleStatement>, IParsableProduction
