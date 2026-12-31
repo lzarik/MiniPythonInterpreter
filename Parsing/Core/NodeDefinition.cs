@@ -77,11 +77,14 @@ public class Program : Production<Program>, IParsableProduction
         Program program = new Program();
 
         GetProduction parse = TokenToMatchingProduction.GetValueOrDefault(tokenStream.Peek().Definition, Statement.Parse);
-        Production output = parse.Invoke(tokenStream);
-        Terminal eof = EOF.Parse(tokenStream.Peek());
-        tokenStream.Advance();
 
-        program.Children.Add(output);
+        while(tokenStream.Peek().Definition != TokenType.EOF)
+        {
+            Production output = parse.Invoke(tokenStream);
+            program.Children.Add(output);
+        }
+        
+        Terminal eof = tokenStream.Expect(TokenType.EOF, "to mark the end of the file");
         program.Children.Add(eof);
 
 
