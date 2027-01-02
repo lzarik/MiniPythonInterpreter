@@ -29,6 +29,8 @@ public class IfStatement : Production<IfStatement>, IParsableProduction
 
         foreach(Node child in block.Children)
         {
+            if(child is Terminal) continue; 
+            
             bodyChildren.Add(child.ToAST());
         }
 
