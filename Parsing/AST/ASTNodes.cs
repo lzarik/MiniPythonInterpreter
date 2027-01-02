@@ -1,22 +1,13 @@
-public class Int : ASTTerminal
+public class ASTInt : ASTTerminal
 {
     public int Number;
 
-    public Int(int number)
+    public ASTInt(int number)
     {
         this.Number = number;
     }
 }
 
-public class Var : ASTTerminal
-{
-    public string VariableSymbol;
-
-    public Var(string VariableSymbol)
-    {
-        this.VariableSymbol = VariableSymbol;
-    }
-}
 
 // public class Assign : ASTNode
 // {

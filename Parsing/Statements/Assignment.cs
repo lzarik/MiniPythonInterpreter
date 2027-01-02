@@ -9,7 +9,7 @@ public class Assignment : Production<Assignment>, IParsableProduction
         if(tokenStream.Check(TokenType.EOF)) return null;
 
         Assignment assignment = new Assignment();
-        Terminal variableName = tokenStream.Expect(TokenType.VARIABLE, "to initialize a new variable");
+        Production variableName = Variable.Parse(tokenStream); 
         Terminal equals = tokenStream.Expect(TokenType.ASSIGN, "to assign a value");
         Production expression = Expression.Parse(tokenStream);
 
@@ -24,9 +24,9 @@ public class Assignment : Production<Assignment>, IParsableProduction
     {
         List<ASTNode> assignmentChildren = new List<ASTNode>(); 
 
-        assignmentChildren.Add(this.Children[0].ToAST());
+        ASTVariable astVariable = (ASTVariable)Children[0].ToAST();
         assignmentChildren.Add(this.Children[2].ToAST());
-        AssignmentAST assignmentAST = new AssignmentAST(assignmentChildren);
+        AssignmentAST assignmentAST = new AssignmentAST(assignmentChildren, astVariable.VariableSymbol);
 
         return assignmentAST; 
     }
@@ -34,8 +34,10 @@ public class Assignment : Production<Assignment>, IParsableProduction
 
 public class AssignmentAST : ASTProduction
 {
-    public AssignmentAST(List<ASTNode> children)
+    public string VariableToAssign = string.Empty; 
+    public AssignmentAST(List<ASTNode> children, string variableName)
     {
+        this.VariableToAssign = variableName; 
         this.Children = children; 
     }
 }

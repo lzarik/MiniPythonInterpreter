@@ -1,6 +1,16 @@
 using System.Net.Http.Headers;
 using Grammar;
 
+public class ASTVariable : ASTTerminal
+{
+    public string VariableSymbol = string.Empty;
+
+    public ASTVariable(string VariableSymbol)
+    {
+        this.VariableSymbol = VariableSymbol;
+    }
+}
+
 public class Variable : Production<Variable>, IParsableProduction
 {
     public static Production Parse(TokenStream tokenStream)
@@ -14,6 +24,7 @@ public class Variable : Production<Variable>, IParsableProduction
 
     public override ASTNode? ToAST()
     {
-        throw new NotImplementedException();
+        Terminal variableChild = (Terminal)Children[FIRST_TOKEN];
+        return new ASTVariable(variableChild.Token.Lexeme);
     }
 }

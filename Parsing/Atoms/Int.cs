@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using Grammar;
 
@@ -14,6 +15,17 @@ public class Int : Production<Int>, IParsableProduction
 
     public override ASTNode? ToAST()
     {
-        throw new NotImplementedException();
+        Terminal child = (Terminal)Children[0];
+        return new IntAST(int.Parse(child.Token.Lexeme));
+    }
+}
+
+public class IntAST : ASTTerminal
+{
+    public int Value = 0;
+
+    public IntAST(int value)
+    {
+        this.Value = value;
     }
 }
