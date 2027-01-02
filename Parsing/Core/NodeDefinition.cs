@@ -90,9 +90,11 @@ public class Program : Production<Program>, IParsableProduction
     {
         List<ASTNode> programChildren = new List<ASTNode>(); 
 
-        foreach(Production production in Children)
+        foreach(Node child in Children)
         {
-            ASTNode astNode = production.ToAST();
+            if(child is Terminal) continue; 
+            
+            ASTNode astNode = child.ToAST();
             programChildren.Add(astNode);
         }
 
